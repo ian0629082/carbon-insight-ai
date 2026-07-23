@@ -1,6 +1,7 @@
 # Carbon Insight AI
 
 以 Streamlit 建置的碳排管理本機工具，支援活動資料驗證、Scope 1／Scope 2 初步計算、排放趨勢分析、報表匯出與去識別 CSV 準備。
+🚀 **Live Demo** : https://carbon-insight-ai.streamlit.app/
 
 > **Demo 僅供展示，請勿上傳真實敏感企業資料。**
 
