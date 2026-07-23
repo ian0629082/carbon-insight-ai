@@ -36,6 +36,8 @@ st.title("🌱 Carbon Insight AI")
 st.caption("中小企業 Scope 1、Scope 2 碳排資料分析與決策輔助｜第二版")
 st.warning("展示用系統：係數為示範資料，計算結果不代表正式盤查、查驗或申報結果。請依適用年度與官方公告更新係數。", icon="⚠️")
 
+st.warning("Demo 僅供展示，請勿上傳真實敏感企業資料。", icon="⚠️")
+
 with st.sidebar:
     page = st.radio("功能頁面", ["碳排管理", "去識別匯出"])
     if page == "去識別匯出":
