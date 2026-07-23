@@ -1,0 +1,5 @@
+factor_id,activity_type,unit,factor_value,factor_unit,valid_year,source,version
+EF001,外購電力,kWh,0.495,kgCO2e/kWh,2025,示範係數（請依正式公告更新）,v1
+EF002,汽油,L,2.299,kgCO2e/L,2025,示範係數（請依正式公告更新）,v1
+EF003,柴油,L,2.618,kgCO2e/L,2025,示範係數（請依正式公告更新）,v1
+EF004,天然氣,m3,1.879,kgCO2e/m3,2025,示範係數（請依正式公告更新）,v1

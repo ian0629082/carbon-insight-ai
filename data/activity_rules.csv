@@ -1,0 +1,5 @@
+activity_type,scope,category,default_unit
+外購電力,Scope 2,能源間接排放,kWh
+汽油,Scope 1,移動燃燒,L
+柴油,Scope 1,移動燃燒,L
+天然氣,Scope 1,固定燃燒,m3
