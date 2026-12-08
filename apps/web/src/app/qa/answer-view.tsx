@@ -78,6 +78,12 @@ function NotFound({ answer }: { answer: QAResponse }) {
   );
 }
 
+const ORIGIN_NOTE: Record<QAResponse["origin"], string> = {
+  model: "由 AI 依知識庫回答。",
+  sample: "這是範例問題預先錄好的 AI 回答，不占每日次數。",
+  reused: "相同問題先前已回答過，沿用該回答。",
+};
+
 function Footer({ answer }: { answer: QAResponse }) {
   const dropped = answer.verification.dropped_citations;
   return (
@@ -86,7 +92,7 @@ function Footer({ answer }: { answer: QAResponse }) {
         <p>有 {dropped} 個引用無法在原文中核對，已連同對應的說法一併移除。</p>
       )}
       <p>
-        {answer.origin === "reused" ? "相同問題先前已回答過，沿用該回答。" : "由 AI 依知識庫回答。"}
+        {ORIGIN_NOTE[answer.origin]}
         引用的原文都已逐字核對；內容僅供參考，正式盤查請以主管機關公告為準。
       </p>
       {answer.queries.length > 0 && (

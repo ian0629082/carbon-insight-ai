@@ -1,4 +1,5 @@
-"""Q&A requests: reuse an earlier answer, enforce the daily limit, run the pipeline, log it.
+"""Q&A requests: serve a recorded example or reuse an earlier answer, enforce the daily
+limit, run the pipeline, log it.
 
 The response body is built once from the pipeline result and stored in `qa_logs.result`,
 so a reused answer is byte-for-byte what was shown the first time, with its citations.
@@ -21,6 +22,7 @@ from app.llm import EmbeddingClient, LLMClient, LLMResponseError, LLMUnavailable
 from app.models import QALog, utcnow
 from app.rag.qa import PROMPT_VERSION, QAResult, answer_question
 from app.rag.retrieval import Passage, knowledge_documents, knowledge_version
+from app.rag.samples import recorded_answer
 from app.services.extractions import TAIPEI, Quota
 
 logger = logging.getLogger(__name__)
@@ -123,6 +125,26 @@ def ask(db: Session, question: str, llm: LLMClient | None, embedder: EmbeddingCl
         raise KnowledgeBaseMissing("知識庫尚未建立，請先執行 python -m scripts.ingest_knowledge")
     kb_version = knowledge_version(documents)
     key = question_key(question)
+
+    recorded = recorded_answer(key, kb_version, PROMPT_VERSION)
+    if recorded is not None:
+        log = QALog(
+            question=question,
+            question_key=key,
+            knowledge_version=kb_version,
+            prompt_version=PROMPT_VERSION,
+            status=recorded.status,
+            origin="sample",
+            result=recorded.result,
+            provider=recorded.provider,
+            model=recorded.model,
+            input_tokens=recorded.input_tokens,
+            output_tokens=recorded.output_tokens,
+            latency_ms=recorded.latency_ms,
+        )
+        db.add(log)
+        db.commit()
+        return log
 
     earlier = find_reusable(db, key, kb_version, llm.model if llm else None)
     if earlier is not None:

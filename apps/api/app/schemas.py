@@ -364,7 +364,9 @@ class QAResponse(BaseModel):
     related: list[QARelatedPassage] = Field(description="not_found 時，相似度最高的段落，僅供參考")
     queries: list[str] = Field(description="檢索時使用的改寫查詢")
     verification: QAVerification
-    origin: Literal["model", "reused"] = Field(description="model 本次呼叫模型；reused 沿用相同問題先前的回答")
+    origin: Literal["model", "sample", "reused"] = Field(
+        description="model 本次呼叫模型；sample 範例問題的預錄回答；reused 沿用相同問題先前的回答"
+    )
     knowledge_version: str
     llm: QALlmCall
     created_at: datetime
@@ -389,6 +391,7 @@ class QAScope(BaseModel):
     remaining: int
     resets_at: datetime
     model_available: bool
+    examples: list[str] = Field(description="有預錄回答的範例問題：不需要模型，也不計入每日次數")
 
 
 # --- Phase 3: classification suggestion for extractions --------------------------------

@@ -296,7 +296,7 @@ class QALog(Base):
     __tablename__ = "qa_logs"
     __table_args__ = (
         CheckConstraint("status IN ('answered', 'partial', 'not_found', 'failed')", name="status_valid"),
-        CheckConstraint("origin IN ('model', 'reused')", name="origin_valid"),
+        CheckConstraint("origin IN ('model', 'sample', 'reused')", name="origin_valid"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -306,6 +306,7 @@ class QALog(Base):
     knowledge_version: Mapped[str] = mapped_column(String(16))
     prompt_version: Mapped[str] = mapped_column(String(80))
     status: Mapped[str] = mapped_column(String(20), index=True)
+    # model: answered now; sample: a recorded example answer; reused: an earlier model answer.
     origin: Mapped[str] = mapped_column(String(10), index=True)
     error_code: Mapped[str | None] = mapped_column(String(50))
     error_message: Mapped[str | None] = mapped_column(String(500))

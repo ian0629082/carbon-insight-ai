@@ -4,13 +4,16 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import type { QAResponse } from "@/lib/api";
-import { EXAMPLE_QUESTIONS, QUESTION_LENGTH } from "@/lib/qa";
+import { QUESTION_LENGTH } from "@/lib/qa";
 
 import { askQuestion } from "./actions";
 import { AnswerView } from "./answer-view";
 
-/** Question box, example questions and this visit's answers, newest first. */
-export function QaWorkbench() {
+/**
+ * Question box, example questions and this visit's answers, newest first.
+ * `examples` have recorded answers: they work without a model and do not use the daily limit.
+ */
+export function QaWorkbench({ examples }: { examples: string[] }) {
   const router = useRouter();
   const [question, setQuestion] = useState("");
   const [answers, setAnswers] = useState<QAResponse[]>([]);
@@ -73,23 +76,25 @@ export function QaWorkbench() {
         {pending && <p className="text-sm text-ink-soft">需要先檢索文件、再核對每一句引用，通常要 10–30 秒。</p>}
       </form>
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-medium text-ink-soft">範例問題</h2>
-        <ul className="flex flex-wrap gap-2">
-          {EXAMPLE_QUESTIONS.map((example) => (
-            <li key={example}>
-              <button
-                type="button"
-                onClick={() => ask(example)}
-                disabled={pending}
-                className="rounded-full border border-rule bg-sheet px-3 py-1 text-sm hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {example}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {examples.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-medium text-ink-soft">範例問題（預先錄好的回答，不占每日次數）</h2>
+          <ul className="flex flex-wrap gap-2">
+            {examples.map((example) => (
+              <li key={example}>
+                <button
+                  type="button"
+                  onClick={() => ask(example)}
+                  disabled={pending}
+                  className="rounded-full border border-rule bg-sheet px-3 py-1 text-sm hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {example}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {error && (
         <p role="alert" className="rounded-md bg-error-bg px-4 py-3 text-error">

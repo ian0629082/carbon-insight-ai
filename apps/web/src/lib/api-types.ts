@@ -328,8 +328,10 @@ export interface paths {
          *     knowledge base answers it; `related` lists the closest passages for reference).
          *     Every citation's quote has been checked against the passage text.
          *
-         *     A question asked before against the same knowledge base and prompt is answered from
-         *     the log (`origin: reused`) without calling the model or using the daily limit.
+         *     Two kinds of question are answered without the model and without using the daily
+         *     limit: an example question with a recorded answer (`origin: sample`, listed in
+         *     `GET /qa/scope`), and a question asked before against the same knowledge base and
+         *     prompt (`origin: reused`).
          */
         post: operations["ask_question_api_v1_qa_post"];
         delete?: never;
@@ -1173,10 +1175,10 @@ export interface components {
             verification: components["schemas"]["QAVerification"];
             /**
              * Origin
-             * @description model 本次呼叫模型；reused 沿用相同問題先前的回答
+             * @description model 本次呼叫模型；sample 範例問題的預錄回答；reused 沿用相同問題先前的回答
              * @enum {string}
              */
-            origin: "model" | "reused";
+            origin: "model" | "sample" | "reused";
             /** Knowledge Version */
             knowledge_version: string;
             llm: components["schemas"]["QALlmCall"];
@@ -1211,6 +1213,11 @@ export interface components {
             resets_at: string;
             /** Model Available */
             model_available: boolean;
+            /**
+             * Examples
+             * @description 有預錄回答的範例問題：不需要模型，也不計入每日次數
+             */
+            examples: string[];
         };
         /** QAVerification */
         QAVerification: {

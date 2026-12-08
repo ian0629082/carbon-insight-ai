@@ -28,6 +28,8 @@ Carbon Insight 的做法：
 | 排放係數 | 目前使用的係數、適用年度與出處 |
 | 去識別匯出 | 移除個資欄位、代碼化組織資訊、日期泛化、帳單號碼加鹽雜湊，可選擇保留自由文字欄位 |
 | 單據抽取 | 上傳帳單 PDF／照片 → LLM 抽取用量、期間、金額等欄位並附信心分數 → 對照原始單據逐欄確認修正 → 寫入活動資料；附 3 張可直接試用的範例單據 |
+| 分類建議 | 抽取結果的審核頁依知識庫建議排放源類別與範疇，附原文引用，並標示與系統目前分類是否一致、是否取決於用途 |
+| 法規問答 | 以自然語言詢問盤查規定；回答只根據環境部指引、公告係數與 GHG Protocol，每個說法附出處頁碼與逐字核對過的原文，文件沒寫到的就回答查無依據；範例問題使用預錄回答 |
 
 ## 架構
 
@@ -44,7 +46,7 @@ Carbon Insight 的做法：
 |---|---|
 | 前端 | Next.js 16（App Router）、TypeScript、Tailwind CSS v4、自製 SVG 圖表 |
 | 後端 | FastAPI、Pydantic、SQLAlchemy 2、Alembic、pandas |
-| 資料庫 | PostgreSQL 16＋pgvector（為第 3 階段 RAG 預留） |
+| 資料庫 | PostgreSQL 16＋pgvector（知識庫的向量檢索） |
 | 基礎設施 | Docker、Docker Compose、GitHub Actions、Vercel、Render、Neon |
 
 ### 資料模型
@@ -176,6 +178,8 @@ cd apps/web; npm run typecheck; npm run lint
 - [ADR-004 不做註冊登入與多租戶](docs/adr/004-no-auth-multitenancy.md)
 - [ADR-005 單據抽取採用 Structured Outputs＋信心分數＋人工確認](docs/adr/005-structured-extraction-review.md)
 - [ADR-006 `LLMClient` 抽象層與 demo 快取、次數限制](docs/adr/006-llm-client-demo-cost.md)
+- [ADR-007 RAG 只提供分類與依據，係數數值查表；引用必須逐字核對](docs/adr/007-rag-citations-not-numbers.md)
+- [ADR-008 檢索策略以評估數字決定；評估以「文件＋頁碼」標註](docs/adr/008-retrieval-and-evaluation.md)
 
 ## 限制
 
@@ -183,6 +187,7 @@ cd apps/web; npm run typecheck; npm run lint
 - 排放係數只涵蓋 2025 年（114 年度熱值與電力排碳係數）；其他年度的資料會列為「缺少係數」。燃料係數由公告的 kg/TJ 係數乘上年度低位熱值換算，車用汽油的 CH4、N2O 因單據無法得知車輛排氣控制技術，採保守選項；修改輸入後執行 `python -m scripts.build_emission_factors` 重新產生。
 - 去識別流程在伺服器端處理，公開展示站不應上傳真實資料。
 - 單據抽取在展示站每天最多呼叫模型 20 次（所有訪客共用）；範例單據使用預先記錄的模型回答，不受限制。
+- 法規問答每天最多由模型回答 30 題（所有訪客共用）；範例問題與先前問過的相同問題不計次數。回答只涵蓋知識庫的三份文件，內容僅供參考，正式盤查以主管機關公告為準。
 
 ## 路線圖
 

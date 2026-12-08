@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.llm import CachedEmbeddingClient, EmbeddingClient, LLMClient, LLMUnavailable, create_embedding_client
 from app.models import KnowledgeChunk, QALog, utcnow
+from app.rag.qa import PROMPT_VERSION
 from app.rag.retrieval import knowledge_documents, knowledge_version
+from app.rag.samples import usable_recordings
 from app.routers.extractions import get_llm_client
 from app.schemas import QARequest, QAResponse, QAScope
 from app.services.qa import (
@@ -86,8 +88,10 @@ def ask_question(body: QARequest, db: DB, llm: MODEL, embedder: EMBEDDER) -> QAR
     knowledge base answers it; `related` lists the closest passages for reference).
     Every citation's quote has been checked against the passage text.
 
-    A question asked before against the same knowledge base and prompt is answered from
-    the log (`origin: reused`) without calling the model or using the daily limit.
+    Two kinds of question are answered without the model and without using the daily
+    limit: an example question with a recorded answer (`origin: sample`, listed in
+    `GET /qa/scope`), and a question asked before against the same knowledge base and
+    prompt (`origin: reused`).
     """
     try:
         log = ask(db, body.question, llm, embedder)
@@ -116,6 +120,8 @@ def get_scope(db: DB, llm: MODEL, embedder: EMBEDDER) -> dict:
         db.execute(select(KnowledgeChunk.document_id, func.count()).group_by(KnowledgeChunk.document_id)).all()
     )
     quota = daily_qa_quota(db)
+    kb_version = knowledge_version(documents) if documents else None
+    examples = usable_recordings(kb_version, PROMPT_VERSION) if kb_version else ()
     return {
         "documents": [
             {
@@ -130,10 +136,11 @@ def get_scope(db: DB, llm: MODEL, embedder: EMBEDDER) -> dict:
             }
             for d in documents
         ],
-        "knowledge_version": knowledge_version(documents) if documents else None,
+        "knowledge_version": kb_version,
         "limit": quota.limit,
         "used": quota.used,
         "remaining": quota.remaining,
         "resets_at": quota.resets_at,
         "model_available": llm is not None and embedder is not None,
+        "examples": [a.question for a in examples],
     }

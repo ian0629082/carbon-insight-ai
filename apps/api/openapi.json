@@ -990,7 +990,7 @@
           "qa"
         ],
         "summary": "Ask Question",
-        "description": "Answer a question from the knowledge base, with verified citations.\n\n`status` tells how much of the answer is backed by the documents:\n`answered` (fully), `partial` (see `missing`) or `not_found` (nothing in the\nknowledge base answers it; `related` lists the closest passages for reference).\nEvery citation's quote has been checked against the passage text.\n\nA question asked before against the same knowledge base and prompt is answered from\nthe log (`origin: reused`) without calling the model or using the daily limit.",
+        "description": "Answer a question from the knowledge base, with verified citations.\n\n`status` tells how much of the answer is backed by the documents:\n`answered` (fully), `partial` (see `missing`) or `not_found` (nothing in the\nknowledge base answers it; `related` lists the closest passages for reference).\nEvery citation's quote has been checked against the passage text.\n\nTwo kinds of question are answered without the model and without using the daily\nlimit: an example question with a recorded answer (`origin: sample`, listed in\n`GET /qa/scope`), and a question asked before against the same knowledge base and\nprompt (`origin: reused`).",
         "operationId": "ask_question_api_v1_qa_post",
         "parameters": [
           {
@@ -3457,10 +3457,11 @@
             "type": "string",
             "enum": [
               "model",
+              "sample",
               "reused"
             ],
             "title": "Origin",
-            "description": "model 本次呼叫模型；reused 沿用相同問題先前的回答"
+            "description": "model 本次呼叫模型；sample 範例問題的預錄回答；reused 沿用相同問題先前的回答"
           },
           "knowledge_version": {
             "type": "string",
@@ -3535,6 +3536,14 @@
           "model_available": {
             "type": "boolean",
             "title": "Model Available"
+          },
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Examples",
+            "description": "有預錄回答的範例問題：不需要模型，也不計入每日次數"
           }
         },
         "type": "object",
@@ -3545,7 +3554,8 @@
           "used",
           "remaining",
           "resets_at",
-          "model_available"
+          "model_available",
+          "examples"
         ],
         "title": "QAScope"
       },

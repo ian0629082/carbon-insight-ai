@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 
 import { ErrorNote, Loading, PageTitle } from "@/components/page-states";
 import { api, type QAScope } from "@/lib/api";
@@ -9,6 +9,9 @@ import { QaWorkbench } from "./qa-workbench";
 
 export const metadata: Metadata = { title: "法規問答" };
 
+// The workbench (for its examples) and the side panel read the same scope: fetch it once.
+const getScope = cache(() => api.qaScope());
+
 export default function QaPage() {
   return (
     <div className="space-y-10">
@@ -16,7 +19,9 @@ export default function QaPage() {
         法規問答
       </PageTitle>
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <QaWorkbench />
+        <Suspense fallback={<QaWorkbench examples={[]} />}>
+          <Workbench />
+        </Suspense>
         <aside className="space-y-3 text-sm">
           <Suspense fallback={<Loading label="正在讀取知識庫範圍…" />}>
             <Scope />
@@ -27,10 +32,18 @@ export default function QaPage() {
   );
 }
 
+async function Workbench() {
+  const examples = await getScope().then(
+    (scope) => scope.examples,
+    () => [], // the side panel reports the error
+  );
+  return <QaWorkbench examples={examples} />;
+}
+
 async function Scope() {
   let scope: QAScope;
   try {
-    scope = await api.qaScope();
+    scope = await getScope();
   } catch {
     return <ErrorNote message="無法讀取知識庫範圍。" />;
   }

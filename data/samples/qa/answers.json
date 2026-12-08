@@ -1,0 +1,187 @@
+{
+  "knowledge_version": "1ef9fddca928f938",
+  "prompt_version": "qa-rewrite/v2+qa-answer/v1",
+  "recorded_at": "2026-12-08T15:22:55+00:00",
+  "answers": [
+    {
+      "question": "緊急發電機用的柴油屬於直接排放還是間接排放？",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "input_tokens": 4069,
+      "output_tokens": 216,
+      "latency_ms": 3766,
+      "result": {
+        "status": "answered",
+        "answer": "緊急發電機使用的柴油屬於直接排放，型式為固定燃燒 [1]。",
+        "citations": [
+          {
+            "marker": 1,
+            "chunk_id": 159,
+            "source_id": "moenv-inventory-guideline-113",
+            "document_title": "溫室氣體排放量盤查作業指引113年版",
+            "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E9%87%8F%E7%9B%A4%E6%9F%A5%E4%BD%9C%E6%A5%AD%E6%8C%87%E5%BC%95113%E5%B9%B4%E7%89%88.pdf",
+            "section_title": "附錄四、盤查報告書撰寫說明及範例 > 三、政策聲明",
+            "page_label": "附錄-55～附錄-56",
+            "pdf_page_start": 112,
+            "pdf_page_end": 113,
+            "quote": "緊急發電機 170006 柴油 直接排放 固定燃燒"
+          }
+        ],
+        "missing": null,
+        "related": [],
+        "queries": [
+          "緊急發電機使用的柴油應歸類為固定燃燒排放源的直接排放，還是能源間接排放？",
+          "Is diesel used in an emergency generator classified as Scope 1 direct emissions from stationary combustion or Scope 2 emissions?"
+        ],
+        "verification": {
+          "dropped_citations": 0,
+          "downgraded": false
+        }
+      }
+    },
+    {
+      "question": "公務車用油要歸在哪一類排放源？",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "input_tokens": 4152,
+      "output_tokens": 290,
+      "latency_ms": 3974,
+      "result": {
+        "status": "answered",
+        "answer": "公務車用油應歸類為「移動燃燒」排放源，屬於直接排放。[4]",
+        "citations": [
+          {
+            "marker": 4,
+            "chunk_id": 159,
+            "source_id": "moenv-inventory-guideline-113",
+            "document_title": "溫室氣體排放量盤查作業指引113年版",
+            "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E9%87%8F%E7%9B%A4%E6%9F%A5%E4%BD%9C%E6%A5%AD%E6%8C%87%E5%BC%95113%E5%B9%B4%E7%89%88.pdf",
+            "section_title": "附錄四、盤查報告書撰寫說明及範例 > 三、政策聲明",
+            "page_label": "附錄-55～附錄-56",
+            "pdf_page_start": 112,
+            "pdf_page_end": 113,
+            "quote": "運輸作業車輛 170001 車用汽油 直接排放 移動燃燒"
+          }
+        ],
+        "missing": null,
+        "related": [],
+        "queries": [
+          "公務車用油應歸類為哪一類排放源？",
+          "How should fuel used in company vehicles be classified among emission sources?"
+        ],
+        "verification": {
+          "dropped_citations": 0,
+          "downgraded": false
+        }
+      }
+    },
+    {
+      "question": "外購電力的排放要怎麼計算？",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "input_tokens": 4605,
+      "output_tokens": 783,
+      "latency_ms": 7880,
+      "result": {
+        "status": "answered",
+        "answer": "以盤查年度 1 月 1 日至 12 月 31 日的用電量作為年活動數據，通常可採電費單或電表紀錄；計算式為「溫室氣體年排放量 = 年活動數據 × 排放係數」。[3] 公用售電業電力採用經濟部公告的電力排碳係數；非公用售電業電力採用供應商提供的最新版排放係數。[2] 若經濟部尚未公告盤查年度係數，指引允許先採用前一年度係數計算。[3]",
+        "citations": [
+          {
+            "marker": 3,
+            "chunk_id": 95,
+            "source_id": "moenv-inventory-guideline-113",
+            "document_title": "溫室氣體排放量盤查作業指引113年版",
+            "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E9%87%8F%E7%9B%A4%E6%9F%A5%E4%BD%9C%E6%A5%AD%E6%8C%87%E5%BC%95113%E5%B9%B4%E7%89%88.pdf",
+            "section_title": "第貳篇 事業盤查登錄作業流程 > 三、排放量計算",
+            "page_label": "2-12～2-14",
+            "pdf_page_start": 26,
+            "pdf_page_end": 28,
+            "quote": "溫室氣體年排放量 = 年活動數據 × 排放係數"
+          },
+          {
+            "marker": 2,
+            "chunk_id": 2,
+            "source_id": "moenv-factors-113-pdf",
+            "document_title": "113年2月5日公告溫室氣體排放係數（PDF）",
+            "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/113%E5%B9%B42%E6%9C%885%E6%97%A5%E5%85%AC%E5%91%8A%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E4%BF%82%E6%95%B8.pdf",
+            "section_title": "一、事業盤查溫室氣體排放量以排放係數",
+            "page_label": "2",
+            "pdf_page_start": 4,
+            "pdf_page_end": 4,
+            "quote": "購買或使用公用售電業電力者，依盤查及查驗時經濟部最新公告之電力排碳係數。"
+          }
+        ],
+        "missing": null,
+        "related": [],
+        "queries": [
+          "外購電力的排放量應如何計算？",
+          "How should emissions from purchased electricity be calculated?"
+        ],
+        "verification": {
+          "dropped_citations": 0,
+          "downgraded": false
+        }
+      }
+    },
+    {
+      "question": "歐盟碳邊境調整機制（CBAM）的申報期限是什麼時候？",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "input_tokens": 3738,
+      "output_tokens": 246,
+      "latency_ms": 3465,
+      "result": {
+        "status": "not_found",
+        "answer": "參考段落未提供歐盟碳邊境調整機制（CBAM）的申報期限，無法據此回答。",
+        "citations": [],
+        "missing": null,
+        "related": [
+          {
+            "chunk_id": 364,
+            "source_id": "ghg-protocol-corporate-2004",
+            "document_title": "The Greenhouse Gas Protocol: A Corporate Accounting and Reporting Standard (Revised Edition, 2004)",
+            "url": "https://ghgprotocol.org/sites/default/files/standards/ghg-protocol-revised.pdf",
+            "section_title": "CHAPTER 11 Setting a GHG Target",
+            "page_label": "91～92",
+            "pdf_page_start": 93,
+            "pdf_page_end": 94,
+            "excerpt": "Baseline protection,\npublic reporting,\ntargets encouraged\nbut optional\nAchieve annual caps\nthrough tradable\nallowance market,\ninitial period from\n2005 to 2007\nPermit individual\nindustrial facilities\nA",
+            "score": 0.4474
+          },
+          {
+            "chunk_id": 348,
+            "source_id": "ghg-protocol-corporate-2004",
+            "document_title": "The Greenhouse Gas Protocol: A Corporate Accounting and Reporting Standard (Revised Edition, 2004)",
+            "url": "https://ghgprotocol.org/sites/default/files/standards/ghg-protocol-revised.pdf",
+            "section_title": "CHAPTER 11 Setting a GHG Target",
+            "page_label": "84",
+            "pdf_page_start": 86,
+            "pdf_page_end": 86,
+            "excerpt": "words, the allowances that Holcim provides for itself), a regulatory target (“cap”) if applicable, plus the CDM credits\npurchased (added) or sold (subtracted), and any regulatory\nemissions trading all",
+            "score": 0.4581
+          },
+          {
+            "chunk_id": 116,
+            "source_id": "moenv-inventory-guideline-113",
+            "document_title": "溫室氣體排放量盤查作業指引113年版",
+            "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E9%87%8F%E7%9B%A4%E6%9F%A5%E4%BD%9C%E6%A5%AD%E6%8C%87%E5%BC%95113%E5%B9%B4%E7%89%88.pdf",
+            "section_title": "第參篇 事業登錄及查驗作業說明 > 一、資訊平台登錄步驟",
+            "page_label": "3-9～3-11",
+            "pdf_page_start": 54,
+            "pdf_page_end": 56,
+            "excerpt": "圖 3-16、全廠統計排放量結果畫面\n(十)檢附文件\n事業於每年 4 月 30 日前完成盤查登錄並將排放量清冊及盤查報告\n書上傳資訊平台；另於每年 10 月 31 日前上傳查驗聲明書及查驗總結報\n告書上傳至資訊平台（如圖 3-17）。\n圖 3-17、盤查登錄附件上傳畫面\n(十一)確認送件\n事業於完成該年度相關盤查排放量資料登錄，應按下「確認送\n件」，資訊平台盤查系統將同步通知相關人員（如圖 3-1",
+            "score": 0.4062
+          }
+        ],
+        "queries": [
+          "歐盟碳邊境調整機制（CBAM）的申報期限為何？",
+          "What is the reporting deadline for the EU Carbon Border Adjustment Mechanism (CBAM)?"
+        ],
+        "verification": {
+          "dropped_citations": 0,
+          "downgraded": false
+        }
+      }
+    }
+  ]
+}
