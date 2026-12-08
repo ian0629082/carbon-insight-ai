@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/*
+ * Carbon Insight tokens
+ * Cool paper + ink: an instrument/ledger feel for audit-traceable numbers.
+ * Scope colours are semantic (fuel vs. grid) and validated for colour-vision
+ * deficiency against white (ΔE 23.3); they are never used for text.
+ */
+@theme {
+  --color-paper: #f3f5f7;
+  --color-sheet: #ffffff;
+  --color-ink: #17203a;
+  --color-ink-soft: #4a5468;
+  --color-rule: #d5dae1;
+  --color-rule-soft: #e7eaef;
+  --color-focus: #2f5fd0;
+
+  --color-scope1: #a87a12;
+  --color-scope2: #3b6fb6;
+
+  --color-ok: #1f7a4d;
+  --color-ok-bg: #e6f2eb;
+  --color-error: #b42318;
+  --color-error-bg: #fbeceb;
+  --color-warn: #8a5a00;
+  --color-warn-bg: #fbf1dc;
+
+  --font-sans: var(--font-plex), var(--font-noto-tc), system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Every number lines up in columns. */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

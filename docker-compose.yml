@@ -1,8 +1,8 @@
 name: carbon-insight
 
-# Local development: PostgreSQL (with pgvector, needed for RAG in phase 3) + the API.
-#   docker compose up -d db          # only the database
-#   docker compose up --build        # database + API on http://localhost:8000/docs
+# Local development: PostgreSQL (with pgvector, needed for RAG in phase 3), the API and the web app.
+#   docker compose up --build        # web on http://localhost:3000, API docs on http://localhost:8000/docs
+#   docker compose up -d db api      # backend only, then run the web app with `npm run dev` in apps/web
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -31,6 +31,23 @@ services:
       - "8000:8000"
     depends_on:
       db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build:
+      context: apps/web
+    environment:
+      # Server Components and Server Actions call the API over the internal network.
+      API_URL: http://api:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
         condition: service_healthy
 
 volumes:
