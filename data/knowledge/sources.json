@@ -1,0 +1,56 @@
+[
+  {
+    "id": "moenv-factors-113-ods",
+    "title": "113年2月5日公告溫室氣體排放係數（ODS）",
+    "publisher": "環境部",
+    "role": "factors",
+    "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/113%E5%B9%B42%E6%9C%885%E6%97%A5%E5%85%AC%E5%91%8A%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E4%BF%82%E6%95%B8.ods",
+    "filename": "moenv-factors-113.ods",
+    "sha256": "085fe962e158078e5b3383568b4eeeda0466373ae2d0f62f7870efa0a0dcd0b0"
+  },
+  {
+    "id": "moenv-factors-113-pdf",
+    "title": "113年2月5日公告溫室氣體排放係數（PDF）",
+    "publisher": "環境部",
+    "role": "knowledge",
+    "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/113%E5%B9%B42%E6%9C%885%E6%97%A5%E5%85%AC%E5%91%8A%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E4%BF%82%E6%95%B8.pdf",
+    "filename": "moenv-factors-113.pdf",
+    "sha256": "f809a27150c014e1cb3bde3133cc433a8be5fe1f14105e63903970540ba9d623"
+  },
+  {
+    "id": "moenv-inventory-guideline-113",
+    "title": "溫室氣體排放量盤查作業指引113年版",
+    "publisher": "環境部",
+    "role": "knowledge",
+    "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E9%87%8F%E7%9B%A4%E6%9F%A5%E4%BD%9C%E6%A5%AD%E6%8C%87%E5%BC%95113%E5%B9%B4%E7%89%88.pdf",
+    "filename": "moenv-inventory-guideline-113.pdf",
+    "sha256": "0d7dd1d2ffa208c29d2e9cf0c51c927e14fa2da898eb935ad668311dd69503e9"
+  },
+  {
+    "id": "ghg-protocol-corporate-2004",
+    "title": "The Greenhouse Gas Protocol: A Corporate Accounting and Reporting Standard (Revised Edition, 2004)",
+    "publisher": "WRI / WBCSD",
+    "role": "knowledge",
+    "url": "https://ghgprotocol.org/sites/default/files/standards/ghg-protocol-revised.pdf",
+    "filename": "ghg-protocol-corporate-2004.pdf",
+    "sha256": "cfcda4dd20a0b0936b30e5e5c7c635c26efdfa770d29c1004f549bf082c0fe3c"
+  },
+  {
+    "id": "moenv-faq-verified-sources",
+    "title": "溫室氣體排放量盤查登錄作業問答集_應盤查登錄及查驗之排放源",
+    "publisher": "環境部",
+    "role": "eval-seed",
+    "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E9%87%8F%E7%9B%A4%E6%9F%A5%E7%99%BB%E9%8C%84%E4%BD%9C%E6%A5%AD%E5%95%8F%E7%AD%94%E9%9B%86_%E6%87%89%E7%9B%A4%E6%9F%A5%E7%99%BB%E9%8C%84%E5%8F%8A%E6%9F%A5%E9%A9%97%E4%B9%8B%E6%8E%92%E6%94%BE%E6%BA%90.pdf",
+    "filename": "moenv-faq-verified-sources.pdf",
+    "sha256": "144a759bb334821914f4aaf5f370e71956140af44d7db09d0570e058c28455a5"
+  },
+  {
+    "id": "moenv-faq-registered-sources",
+    "title": "溫室氣體排放量盤查登錄作業問答集_應盤查登錄之排放源",
+    "publisher": "環境部",
+    "role": "eval-seed",
+    "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E9%87%8F%E7%9B%A4%E6%9F%A5%E7%99%BB%E9%8C%84%E4%BD%9C%E6%A5%AD%E5%95%8F%E7%AD%94%E9%9B%86_%E6%87%89%E7%9B%A4%E6%9F%A5%E7%99%BB%E9%8C%84%E4%B9%8B%E6%8E%92%E6%94%BE%E6%BA%90.pdf",
+    "filename": "moenv-faq-registered-sources.pdf",
+    "sha256": "21be6e862cc2b6a02562d4e1655732172c01dc92100746863f6fc21ade6369c2"
+  }
+]

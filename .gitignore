@@ -27,3 +27,6 @@ eval/synthetic_bills/output/
 
 # Cached model answers for the extraction evaluation (re-runs cost nothing)
 eval/.cache/
+
+# RAG knowledge-base originals (one is copyrighted; fetch with: python -m scripts.download_knowledge)
+data/knowledge/files/
