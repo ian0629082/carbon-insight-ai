@@ -916,6 +916,74 @@
         }
       }
     },
+    "/api/v1/extractions/{extraction_id}/classification": {
+      "get": {
+        "tags": [
+          "extractions"
+        ],
+        "summary": "Get Classification",
+        "description": "Suggested emission source category and scope for this bill, with verified citations,\nnext to the classification and factor the system will actually use.\n\nThe suggestion depends only on the activity type, unit and document type, so it is\ncomputed once per combination (and per knowledge-base and prompt version) and then\nserved from storage (`origin: reused`). It is advice for the reviewer: confirming the\nbill does not change the rules or factors.",
+        "operationId": "get_classification_api_v1_extractions__extraction_id__classification_get",
+        "parameters": [
+          {
+            "name": "extraction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Extraction Id"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassificationOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "尚未辨識出活動類型"
+          },
+          "502": {
+            "description": "模型回應無法使用"
+          },
+          "503": {
+            "description": "未設定模型或知識庫尚未建立"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/qa": {
       "post": {
         "tags": [
@@ -1227,6 +1295,257 @@
           "results"
         ],
         "title": "CalculationResponse"
+      },
+      "ClassificationAlternative": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "condition": {
+            "type": "string",
+            "title": "Condition",
+            "description": "適用這個分類的情況，例如「柴油用於發電機」"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "scope",
+          "condition"
+        ],
+        "title": "ClassificationAlternative"
+      },
+      "ClassificationFactor": {
+        "properties": {
+          "factor_code": {
+            "type": "string",
+            "title": "Factor Code"
+          },
+          "factor_value": {
+            "type": "number",
+            "title": "Factor Value"
+          },
+          "factor_unit": {
+            "type": "string",
+            "title": "Factor Unit"
+          },
+          "valid_year": {
+            "type": "integer",
+            "title": "Valid Year"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "description": "來源標示為示範係數，尚未依正式公告更新"
+          }
+        },
+        "type": "object",
+        "required": [
+          "factor_code",
+          "factor_value",
+          "factor_unit",
+          "valid_year",
+          "source",
+          "version",
+          "is_demo"
+        ],
+        "title": "ClassificationFactor"
+      },
+      "ClassificationOut": {
+        "properties": {
+          "activity_type": {
+            "type": "string",
+            "title": "Activity Type"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "document_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Type"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "answered",
+              "partial",
+              "not_found"
+            ],
+            "title": "Status",
+            "description": "answered 有依據；partial 只有部分依據；not_found 知識庫中無法判斷"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category",
+            "description": "建議的排放源類別，例如固定燃燒、移動燃燒、外購電力"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope",
+            "description": "建議的範疇：Scope 1 或 Scope 2"
+          },
+          "depends_on_use": {
+            "type": "boolean",
+            "title": "Depends On Use",
+            "description": "分類取決於用途（例如柴油用於發電機或車輛），單據本身無法確定"
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ClassificationAlternative"
+            },
+            "type": "array",
+            "title": "Alternatives"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/QACitation"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/QAVerification"
+          },
+          "current_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassificationRule"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "系統目前對這個活動類型使用的分類"
+          },
+          "rule_status": {
+            "type": "string",
+            "enum": [
+              "matches",
+              "alternative",
+              "differs",
+              "unknown"
+            ],
+            "title": "Rule Status",
+            "description": "系統分類與建議的關係：一致、屬於另一種用途、不一致、無法比較"
+          },
+          "current_factor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassificationFactor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "計算時實際使用的係數"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "model",
+              "reused"
+            ],
+            "title": "Origin"
+          },
+          "knowledge_version": {
+            "type": "string",
+            "title": "Knowledge Version"
+          },
+          "llm": {
+            "$ref": "#/components/schemas/QALlmCall"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity_type",
+          "unit",
+          "document_type",
+          "status",
+          "category",
+          "scope",
+          "depends_on_use",
+          "alternatives",
+          "explanation",
+          "citations",
+          "verification",
+          "current_rule",
+          "rule_status",
+          "current_factor",
+          "origin",
+          "knowledge_version",
+          "llm",
+          "created_at"
+        ],
+        "title": "ClassificationOut"
+      },
+      "ClassificationRule": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "category"
+        ],
+        "title": "ClassificationRule"
       },
       "CompanyEmissionsResponse": {
         "properties": {

@@ -1,17 +1,16 @@
 """Knowledge-base Q&A: citation checks, the pipeline and the API. No network: the model
 and embeddings are fakes, and the knowledge base is three hand-written passages."""
 
-import re
-
 import pytest
 from fastapi.testclient import TestClient
+from knowledge_fixtures import DEADLINE, GENERATOR, PASSAGES, create_knowledge_base, passage_number
 from sqlalchemy import func, select
 
 from app import config
 from app.db import SessionLocal
 from app.llm import FakeEmbeddingClient, FakeLLMClient, LLMResponseError, StructuredRequest
 from app.main import app
-from app.models import EMBEDDING_DIMENSIONS, KnowledgeChunk, KnowledgeDocument, QALog
+from app.models import EMBEDDING_DIMENSIONS, QALog
 from app.rag.qa import NOT_FOUND_UNVERIFIED, answer_question, quote_in_passage, verify
 from app.rag.retrieval import Passage
 from app.routers.extractions import get_llm_client
@@ -20,55 +19,10 @@ from app.services.qa import question_key
 
 client = TestClient(app)
 
-GENERATOR = "固定燃燒排放源：藉由燃燒化石燃料產生熱或蒸汽之固定式設備，例如：鍋爐、加熱爐、緊急發電機，屬於直接排放。"
-DEADLINE = "事業於每年 4 月 30 日前完成盤查登錄，並將排放量清冊及盤查報告書上傳資訊平台。"
-ELECTRICITY = "購買或使用公用售電業電力者，依盤查及查驗時經濟部最新公告之電力排碳係數。"
-PASSAGES = [
-    ("二、排放源鑑別", "2-3", GENERATOR),
-    ("一、資訊平台登錄步驟", "3-9", DEADLINE),
-    ("三、排放量計算", "2-14", ELECTRICITY),
-]
-
 
 @pytest.fixture
 def knowledge_base():
-    embedder = FakeEmbeddingClient(EMBEDDING_DIMENSIONS)
-    with SessionLocal() as session:
-        document = KnowledgeDocument(
-            source_id="moenv-inventory-guideline-113",
-            title="溫室氣體排放量盤查作業指引113年版",
-            publisher="環境部",
-            url="https://example.invalid/guideline.pdf",
-            sha256="0" * 64,
-            language="zh",
-            page_count=138,
-            embedding_model=embedder.model,
-            chunking_version="test",
-        )
-        document.chunks = [
-            KnowledgeChunk(
-                chunk_index=i,
-                pdf_page_start=10 + i,
-                pdf_page_end=10 + i,
-                page_label_start=label,
-                page_label_end=label,
-                section_title=section,
-                text=text,
-                embedding=embedder.vector(text),
-            )
-            for i, (section, label, text) in enumerate(PASSAGES)
-        ]
-        session.add(document)
-        session.commit()
-    return embedder
-
-
-def passage_number(request: StructuredRequest, text: str) -> int:
-    """The [n] the pipeline gave the passage containing `text` in the answer prompt."""
-    for number, body in re.findall(r"\[(\d+)\] 《[^》]+》第 \S+ 頁\n(.+?)(?=\n\n\[\d+\] |\Z)", request.user_text, re.S):
-        if text in body:
-            return int(number)
-    raise AssertionError(f"passage not retrieved: {text}")
+    return create_knowledge_base()
 
 
 def fake_model(answer=None, queries=("緊急發電機 固定燃燒排放源 直接排放", "emergency generator diesel scope 1")):

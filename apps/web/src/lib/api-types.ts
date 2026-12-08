@@ -284,6 +284,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/extractions/{extraction_id}/classification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Classification
+         * @description Suggested emission source category and scope for this bill, with verified citations,
+         *     next to the classification and factor the system will actually use.
+         *
+         *     The suggestion depends only on the activity type, unit and document type, so it is
+         *     computed once per combination (and per knowledge-base and prompt version) and then
+         *     served from storage (`origin: reused`). It is advice for the reviewer: confirming the
+         *     bill does not change the rules or factors.
+         */
+        get: operations["get_classification_api_v1_extractions__extraction_id__classification_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/qa": {
         parameters: {
             query?: never;
@@ -414,6 +440,105 @@ export interface components {
             unmatched: components["schemas"]["UnmatchedRecord"][];
             /** Results */
             results: components["schemas"]["EmissionResult"][];
+        };
+        /** ClassificationAlternative */
+        ClassificationAlternative: {
+            /** Category */
+            category: string;
+            /** Scope */
+            scope: string;
+            /**
+             * Condition
+             * @description 適用這個分類的情況，例如「柴油用於發電機」
+             */
+            condition: string;
+        };
+        /** ClassificationFactor */
+        ClassificationFactor: {
+            /** Factor Code */
+            factor_code: string;
+            /** Factor Value */
+            factor_value: number;
+            /** Factor Unit */
+            factor_unit: string;
+            /** Valid Year */
+            valid_year: number;
+            /** Source */
+            source: string;
+            /** Version */
+            version: string;
+            /**
+             * Is Demo
+             * @description 來源標示為示範係數，尚未依正式公告更新
+             */
+            is_demo: boolean;
+        };
+        /** ClassificationOut */
+        ClassificationOut: {
+            /** Activity Type */
+            activity_type: string;
+            /** Unit */
+            unit: string | null;
+            /** Document Type */
+            document_type: string | null;
+            /**
+             * Status
+             * @description answered 有依據；partial 只有部分依據；not_found 知識庫中無法判斷
+             * @enum {string}
+             */
+            status: "answered" | "partial" | "not_found";
+            /**
+             * Category
+             * @description 建議的排放源類別，例如固定燃燒、移動燃燒、外購電力
+             */
+            category: string | null;
+            /**
+             * Scope
+             * @description 建議的範疇：Scope 1 或 Scope 2
+             */
+            scope: string | null;
+            /**
+             * Depends On Use
+             * @description 分類取決於用途（例如柴油用於發電機或車輛），單據本身無法確定
+             */
+            depends_on_use: boolean;
+            /** Alternatives */
+            alternatives: components["schemas"]["ClassificationAlternative"][];
+            /** Explanation */
+            explanation: string;
+            /** Citations */
+            citations: components["schemas"]["QACitation"][];
+            verification: components["schemas"]["QAVerification"];
+            /** @description 系統目前對這個活動類型使用的分類 */
+            current_rule: components["schemas"]["ClassificationRule"] | null;
+            /**
+             * Rule Status
+             * @description 系統分類與建議的關係：一致、屬於另一種用途、不一致、無法比較
+             * @enum {string}
+             */
+            rule_status: "matches" | "alternative" | "differs" | "unknown";
+            /** @description 計算時實際使用的係數 */
+            current_factor: components["schemas"]["ClassificationFactor"] | null;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "model" | "reused";
+            /** Knowledge Version */
+            knowledge_version: string;
+            llm: components["schemas"]["QALlmCall"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ClassificationRule */
+        ClassificationRule: {
+            /** Scope */
+            scope: string;
+            /** Category */
+            category: string;
         };
         /** CompanyEmissionsResponse */
         CompanyEmissionsResponse: {
@@ -1693,6 +1818,60 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_classification_api_v1_extractions__extraction_id__classification_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
+            path: {
+                extraction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassificationOut"];
+                };
+            };
+            /** @description 尚未辨識出活動類型 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 模型回應無法使用 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未設定模型或知識庫尚未建立 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

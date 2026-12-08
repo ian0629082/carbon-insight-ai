@@ -15,6 +15,7 @@ export type ExtractionDetail = Schemas["ExtractionDetail"];
 export type ExtractionConfirm = Schemas["ExtractionConfirm"];
 export type ExtractionSample = Schemas["ExtractionSample"];
 export type ExtractionQuota = Schemas["ExtractionQuota"];
+export type Classification = Schemas["ClassificationOut"];
 
 // The browser never talks to the API directly: Server Components and Server Actions
 // call it from the Next.js server, so the API URL stays internal and no CORS is needed.
@@ -67,6 +68,8 @@ export const api = {
   deidentify: (form: FormData) => request<DeidentifyResponse>("/api/v1/deidentify", { method: "POST", body: form }),
   extractions: () => request<ExtractionSummary[]>("/api/v1/extractions"),
   extraction: (id: number) => request<ExtractionDetail>(`/api/v1/extractions/${id}`),
+  /** May call the model (seconds) the first time a kind of bill is seen. */
+  classification: (id: number) => request<Classification>(`/api/v1/extractions/${id}/classification`),
   extractionSamples: () => request<ExtractionSample[]>("/api/v1/extractions/samples"),
   extractionQuota: () => request<ExtractionQuota>("/api/v1/extractions/quota"),
   startSample: (key: string) =>

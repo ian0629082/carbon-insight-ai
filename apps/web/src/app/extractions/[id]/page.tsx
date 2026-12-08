@@ -10,6 +10,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 
 import { StatusBadge } from "../status-badge";
 import { AutoRefresh } from "./auto-refresh";
+import { ClassificationSuggestion } from "./classification";
 import { ReviewForm } from "./review-form";
 
 export const metadata: Metadata = { title: "核對單據" };
@@ -83,6 +84,9 @@ async function Detail({ params }: Pick<PageProps<"/extractions/[id]">, "params">
             ) : (
               <ReviewForm extraction={extraction} companies={companies} />
             )}
+            <Suspense fallback={<Loading label="正在依知識庫產生分類建議…" />}>
+              <ClassificationSuggestion extractionId={extraction.id} />
+            </Suspense>
             <CrossCheck extraction={extraction} />
             <AuditTrail extraction={extraction} />
           </div>

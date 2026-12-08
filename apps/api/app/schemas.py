@@ -389,3 +389,50 @@ class QAScope(BaseModel):
     remaining: int
     resets_at: datetime
     model_available: bool
+
+
+# --- Phase 3: classification suggestion for extractions --------------------------------
+
+
+class ClassificationAlternative(BaseModel):
+    category: str
+    scope: str
+    condition: str = Field(description="適用這個分類的情況，例如「柴油用於發電機」")
+
+
+class ClassificationRule(BaseModel):
+    scope: str
+    category: str
+
+
+class ClassificationFactor(BaseModel):
+    factor_code: str
+    factor_value: float
+    factor_unit: str
+    valid_year: int
+    source: str
+    version: str
+    is_demo: bool = Field(description="來源標示為示範係數，尚未依正式公告更新")
+
+
+class ClassificationOut(BaseModel):
+    activity_type: str
+    unit: str | None
+    document_type: str | None
+    status: QAStatus = Field(description="answered 有依據；partial 只有部分依據；not_found 知識庫中無法判斷")
+    category: str | None = Field(description="建議的排放源類別，例如固定燃燒、移動燃燒、外購電力")
+    scope: str | None = Field(description="建議的範疇：Scope 1 或 Scope 2")
+    depends_on_use: bool = Field(description="分類取決於用途（例如柴油用於發電機或車輛），單據本身無法確定")
+    alternatives: list[ClassificationAlternative]
+    explanation: str
+    citations: list[QACitation]
+    verification: QAVerification
+    current_rule: ClassificationRule | None = Field(description="系統目前對這個活動類型使用的分類")
+    rule_status: Literal["matches", "alternative", "differs", "unknown"] = Field(
+        description="系統分類與建議的關係：一致、屬於另一種用途、不一致、無法比較"
+    )
+    current_factor: ClassificationFactor | None = Field(description="計算時實際使用的係數")
+    origin: Literal["model", "reused"]
+    knowledge_version: str
+    llm: QALlmCall
+    created_at: datetime

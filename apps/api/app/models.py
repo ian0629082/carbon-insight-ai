@@ -13,7 +13,8 @@ run per upload: job status, model, prompt version, raw output and checked fields
 
 Phase 3 adds `knowledge_documents` (source files of the RAG knowledge base),
 `knowledge_chunks` (text passages with their page numbers and embedding vectors, searched
-with pgvector) and `qa_logs` (every question and its answer). See docs/phase3-plan.md.
+with pgvector), `qa_logs` (every question and its answer) and
+`classification_suggestions` (cited category/scope per kind of bill). See docs/phase3-plan.md.
 """
 
 from __future__ import annotations
@@ -316,3 +317,30 @@ class QALog(Base):
     output_tokens: Mapped[int | None] = mapped_column(Integer)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class ClassificationSuggestion(Base):
+    """A cited suggestion of emission source category and scope for one kind of bill.
+
+    It depends only on the activity type, unit and document type, not on the bill
+    itself, so one row serves every bill of that kind until the knowledge base or the
+    prompt changes; there are only a few dozen combinations, which keeps the cost bounded.
+    """
+
+    __tablename__ = "classification_suggestions"
+    __table_args__ = (CheckConstraint("status IN ('answered', 'partial', 'not_found')", name="status_valid"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    activity_type: Mapped[str] = mapped_column(String(100), index=True)
+    unit: Mapped[str | None] = mapped_column(String(20))
+    document_type: Mapped[str | None] = mapped_column(String(30))
+    knowledge_version: Mapped[str] = mapped_column(String(16))
+    prompt_version: Mapped[str] = mapped_column(String(50))
+    status: Mapped[str] = mapped_column(String(20))
+    result: Mapped[dict[str, Any]] = mapped_column(JSON)
+    provider: Mapped[str | None] = mapped_column(String(50))
+    model: Mapped[str | None] = mapped_column(String(100))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

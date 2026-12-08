@@ -103,7 +103,7 @@ def rewrite_queries(question: str, llm: LLMClient) -> tuple[list[str], Structure
             user_text=question,
             schema_name="qa_rewrite",
             schema=REWRITE_SCHEMA,
-            max_output_tokens=400,
+            max_output_tokens=1000,
         )
     )
     queries: list[str] = []
@@ -123,11 +123,11 @@ def _answer_request(question: str, passages: list[Passage]) -> StructuredRequest
         user_text=f"問題：{question}\n\n參考段落：\n\n{format_passages(numbered)}",
         schema_name="qa_answer",
         schema=ANSWER_SCHEMA,
-        max_output_tokens=1200,
+        max_output_tokens=3000,
     )
 
 
-def _remove_markers(answer: str, keep: set[int]) -> str:
+def remove_markers(answer: str, keep: set[int]) -> str:
     def replace(match: re.Match[str]) -> str:
         numbers = [int(n) for n in re.findall(r"\d+", match.group(0))]
         kept = [n for n in numbers if n in keep]
@@ -137,16 +137,12 @@ def _remove_markers(answer: str, keep: set[int]) -> str:
     return re.sub(r"[ \t]+([。，；：、])", r"\1", cleaned).strip()
 
 
-def verify(data: dict, passages: list[Passage]) -> tuple[str, str, list[Citation], str | None, Verification]:
-    """Checks the model's answer against the passages it was given."""
-    status = data.get("status") if data.get("status") in ANSWER_STATUSES else "not_found"
-    answer = str(data.get("answer") or "").strip()
-    missing = data.get("missing") or None
-    check = Verification()
-
+def check_citations(items: list[dict] | None, passages: list[Passage]) -> tuple[list[Citation], int]:
+    """Keeps the citations whose quote occurs in the cited passage; returns them and how many were dropped."""
     citations: list[Citation] = []
     seen: set[int] = set()
-    for item in data.get("citations") or []:
+    dropped = 0
+    for item in items or []:
         number, quote = item.get("passage"), str(item.get("quote") or "").strip()
         valid = (
             isinstance(number, int)
@@ -154,18 +150,28 @@ def verify(data: dict, passages: list[Passage]) -> tuple[str, str, list[Citation
             and quote_in_passage(quote, passages[number - 1].text)
         )
         if not valid:
-            check.dropped_citations += 1
-            continue
-        if number not in seen:
+            dropped += 1
+        elif number not in seen:
             seen.add(number)
             citations.append(Citation(number, passages[number - 1], quote))
+    return citations, dropped
+
+
+def verify(data: dict, passages: list[Passage]) -> tuple[str, str, list[Citation], str | None, Verification]:
+    """Checks the model's answer against the passages it was given."""
+    status = data.get("status") if data.get("status") in ANSWER_STATUSES else "not_found"
+    answer = str(data.get("answer") or "").strip()
+    missing = data.get("missing") or None
+    citations, dropped = check_citations(data.get("citations"), passages)
+    check = Verification(dropped_citations=dropped)
+    seen = {c.marker for c in citations}
 
     if status == "not_found":
         return status, answer or "知識庫中找不到這個問題的依據。", [], None, check
     if not citations:
         check.downgraded = True
         return "not_found", NOT_FOUND_UNVERIFIED, [], None, check
-    return status, _remove_markers(answer, seen), citations, missing if status == "partial" else None, check
+    return status, remove_markers(answer, seen), citations, missing if status == "partial" else None, check
 
 
 def answer_question(
