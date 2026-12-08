@@ -444,7 +444,7 @@
           "extractions"
         ],
         "summary": "Create",
-        "description": "Upload a bill (PDF, PNG, JPEG or WebP) and start extracting it in the background.\n\nReturns at once with status `queued`; poll `GET /extractions/{id}` until the status\nis `succeeded` or `failed`.",
+        "description": "Upload a bill (PDF, PNG, JPEG or WebP) and start extracting it in the background.\n\nReturns at once with status `queued`; poll `GET /extractions/{id}` until the status\nis `succeeded` or `failed`. A built-in sample file, or a file whose identical request\nwas answered before, is answered from that recording: no model call and no use of\nthe daily limit. Anything else needs the model (503 if not configured) and a call\nleft today (429 otherwise).",
         "operationId": "create_api_v1_extractions_post",
         "parameters": [
           {
@@ -484,6 +484,12 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "今日的模型呼叫次數已用完"
+          },
+          "503": {
+            "description": "未設定模型"
           },
           "422": {
             "description": "Validation Error",
@@ -544,6 +550,169 @@
                     "$ref": "#/components/schemas/ExtractionSummary"
                   },
                   "title": "Response List Extractions Api V1 Extractions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/extractions/samples": {
+      "get": {
+        "tags": [
+          "extractions"
+        ],
+        "summary": "List Samples",
+        "description": "Built-in synthetic bills whose model answers were recorded in advance.",
+        "operationId": "list_samples_api_v1_extractions_samples_get",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExtractionSample"
+                  },
+                  "title": "Response List Samples Api V1 Extractions Samples Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/extractions/samples/{key}": {
+      "post": {
+        "tags": [
+          "extractions"
+        ],
+        "summary": "Start Sample",
+        "description": "Run the extraction on a built-in sample: the recorded answer goes through the same\nchecks as a live one. Works without a model configured and does not use the daily limit.",
+        "operationId": "start_sample_api_v1_extractions_samples__key__post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/extractions/quota": {
+      "get": {
+        "tags": [
+          "extractions"
+        ],
+        "summary": "Get Quota",
+        "description": "How many uploads that need the model are left today.",
+        "operationId": "get_quota_api_v1_extractions_quota_get",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionQuota"
                 }
               }
             }
@@ -1639,6 +1808,16 @@
             ],
             "title": "Status"
           },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "model",
+              "sample",
+              "reused"
+            ],
+            "title": "Origin",
+            "description": "結果來源：model 呼叫模型；sample 內建範例的預先記錄結果；reused 沿用同一檔案先前的結果"
+          },
           "filename": {
             "type": "string",
             "title": "Filename"
@@ -1814,6 +1993,7 @@
         "required": [
           "id",
           "status",
+          "origin",
           "filename",
           "media_type",
           "page_count",
@@ -1835,6 +2015,42 @@
           "review"
         ],
         "title": "ExtractionDetail"
+      },
+      "ExtractionQuota": {
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "每日可呼叫模型的次數（台灣時間，所有訪客共用）"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "resets_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Resets At"
+          },
+          "model_available": {
+            "type": "boolean",
+            "title": "Model Available",
+            "description": "是否已設定模型；未設定時只能使用範例單據"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit",
+          "used",
+          "remaining",
+          "resets_at",
+          "model_available"
+        ],
+        "title": "ExtractionQuota"
       },
       "ExtractionReview": {
         "properties": {
@@ -1907,6 +2123,39 @@
         ],
         "title": "ExtractionReview"
       },
+      "ExtractionSample": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "description",
+          "filename",
+          "media_type"
+        ],
+        "title": "ExtractionSample"
+      },
       "ExtractionSummary": {
         "properties": {
           "id": {
@@ -1922,6 +2171,16 @@
               "failed"
             ],
             "title": "Status"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "model",
+              "sample",
+              "reused"
+            ],
+            "title": "Origin",
+            "description": "結果來源：model 呼叫模型；sample 內建範例的預先記錄結果；reused 沿用同一檔案先前的結果"
           },
           "filename": {
             "type": "string",
@@ -2020,6 +2279,7 @@
         "required": [
           "id",
           "status",
+          "origin",
           "filename",
           "media_type",
           "page_count",

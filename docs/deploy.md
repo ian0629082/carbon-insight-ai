@@ -22,6 +22,9 @@
 |---|---|---|
 | Render | `DATABASE_URL` | Neon 的連線字串（`postgresql://...?sslmode=require`，程式會自動改用 psycopg 驅動） |
 | Render | `API_KEY` | 隨機產生的長字串 |
+| Render | `OPENAI_API_KEY` | 單據抽取用的 OpenAI 金鑰（選填；未設定時只能使用範例單據） |
+| Render | `OPENAI_MODEL` | 例如 `gpt-6-luna` |
+| Render | `DAILY_EXTRACTION_LIMIT` | 每天（台灣時間）最多呼叫模型幾次，所有訪客共用；預設 20，0 表示只開放範例單據 |
 | Vercel | `API_URL` | Render 服務網址，例如 `https://carbon-insight-api.onrender.com` |
 | Vercel | `API_KEY` | 與 Render 相同 |
 
@@ -39,3 +42,4 @@ API 容器每次啟動會依序執行：`alembic upgrade head` → `python -m ap
 
 - Render 免費方案閒置 15 分鐘後會休眠，下一次請求需要約 30–60 秒喚醒；前端會顯示「後端可能正在喚醒」的提示。
 - 公開展示站請勿上傳真實企業資料。
+- 單據抽取的費用由 `DAILY_EXTRACTION_LIMIT` 控制。範例單據與重新上傳的相同檔案使用已記錄的回答，不呼叫模型也不計次數；另外建議在 OpenAI 後台為金鑰設定每月硬性支出上限。

@@ -26,6 +26,21 @@ export const FIELD_LABEL = Object.fromEntries(FIELDS.map((f) => [f.name, f.label
 export const ACTIVITY_TYPES = ["外購電力", "天然氣", "柴油", "汽油"] as const;
 export const UNITS = ["kWh", "m3", "L"] as const;
 
+export type ExtractionOrigin = Schemas["ExtractionSummary"]["origin"];
+
+export const ORIGIN_LABEL: Record<ExtractionOrigin, string> = {
+  model: "即時呼叫模型",
+  sample: "範例的預先記錄回答",
+  reused: "沿用先前的回答",
+};
+
+/** Shown when the answer did not come from a model call made for this upload. */
+export const ORIGIN_NOTE: Record<ExtractionOrigin, string | null> = {
+  model: null,
+  sample: "範例單據：使用預先記錄的模型回答，沒有即時呼叫模型；欄位檢查與對帳照常執行。",
+  reused: "這個檔案先前抽取過，沿用當時的模型回答，沒有再次呼叫模型；欄位檢查與對帳照常重新執行。",
+};
+
 export const DOCUMENT_TYPE_LABEL: Record<string, string> = {
   electricity_bill: "電費單",
   gas_bill: "天然氣帳單",

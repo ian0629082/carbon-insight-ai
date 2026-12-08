@@ -215,9 +215,15 @@ class LlmCallOut(BaseModel):
     latency_ms: int | None
 
 
+ExtractionOrigin = Literal["model", "sample", "reused"]
+
+
 class ExtractionSummary(BaseModel):
     id: int
     status: ExtractionStatus
+    origin: ExtractionOrigin = Field(
+        description="結果來源：model 呼叫模型；sample 內建範例的預先記錄結果；reused 沿用同一檔案先前的結果"
+    )
     filename: str
     media_type: str
     page_count: int | None
@@ -229,6 +235,22 @@ class ExtractionSummary(BaseModel):
     error_message: str | None
     created_at: datetime
     finished_at: datetime | None
+
+
+class ExtractionSample(BaseModel):
+    key: str
+    title: str
+    description: str
+    filename: str
+    media_type: str
+
+
+class ExtractionQuota(BaseModel):
+    limit: int = Field(description="每日可呼叫模型的次數（台灣時間，所有訪客共用）")
+    used: int
+    remaining: int
+    resets_at: datetime
+    model_available: bool = Field(description="是否已設定模型；未設定時只能使用範例單據")
 
 
 class ExtractionDetail(ExtractionSummary):

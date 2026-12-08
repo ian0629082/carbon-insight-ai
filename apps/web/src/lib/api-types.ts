@@ -147,9 +147,73 @@ export interface paths {
          * @description Upload a bill (PDF, PNG, JPEG or WebP) and start extracting it in the background.
          *
          *     Returns at once with status `queued`; poll `GET /extractions/{id}` until the status
-         *     is `succeeded` or `failed`.
+         *     is `succeeded` or `failed`. A built-in sample file, or a file whose identical request
+         *     was answered before, is answered from that recording: no model call and no use of
+         *     the daily limit. Anything else needs the model (503 if not configured) and a call
+         *     left today (429 otherwise).
          */
         post: operations["create_api_v1_extractions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/extractions/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Samples
+         * @description Built-in synthetic bills whose model answers were recorded in advance.
+         */
+        get: operations["list_samples_api_v1_extractions_samples_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/extractions/samples/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Sample
+         * @description Run the extraction on a built-in sample: the recorded answer goes through the same
+         *     checks as a live one. Works without a model configured and does not use the daily limit.
+         */
+        post: operations["start_sample_api_v1_extractions_samples__key__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/extractions/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Quota
+         * @description How many uploads that need the model are left today.
+         */
+        get: operations["get_quota_api_v1_extractions_quota_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -514,6 +578,12 @@ export interface components {
              * @enum {string}
              */
             status: "queued" | "running" | "succeeded" | "failed";
+            /**
+             * Origin
+             * @description 結果來源：model 呼叫模型；sample 內建範例的預先記錄結果；reused 沿用同一檔案先前的結果
+             * @enum {string}
+             */
+            origin: "model" | "sample" | "reused";
             /** Filename */
             filename: string;
             /** Media Type */
@@ -568,6 +638,28 @@ export interface components {
             /** @description 人工確認結果；尚未確認時為 null */
             review: components["schemas"]["ExtractionReview"] | null;
         };
+        /** ExtractionQuota */
+        ExtractionQuota: {
+            /**
+             * Limit
+             * @description 每日可呼叫模型的次數（台灣時間，所有訪客共用）
+             */
+            limit: number;
+            /** Used */
+            used: number;
+            /** Remaining */
+            remaining: number;
+            /**
+             * Resets At
+             * Format: date-time
+             */
+            resets_at: string;
+            /**
+             * Model Available
+             * @description 是否已設定模型；未設定時只能使用範例單據
+             */
+            model_available: boolean;
+        };
         /** ExtractionReview */
         ExtractionReview: {
             /**
@@ -589,6 +681,19 @@ export interface components {
             /** Import Batch Id */
             import_batch_id: number | null;
         };
+        /** ExtractionSample */
+        ExtractionSample: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Filename */
+            filename: string;
+            /** Media Type */
+            media_type: string;
+        };
         /** ExtractionSummary */
         ExtractionSummary: {
             /** Id */
@@ -598,6 +703,12 @@ export interface components {
              * @enum {string}
              */
             status: "queued" | "running" | "succeeded" | "failed";
+            /**
+             * Origin
+             * @description 結果來源：model 呼叫模型；sample 內建範例的預先記錄結果；reused 沿用同一檔案先前的結果
+             * @enum {string}
+             */
+            origin: "model" | "sample" | "reused";
             /** Filename */
             filename: string;
             /** Media Type */
@@ -1109,6 +1220,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExtractionSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 今日的模型呼叫次數已用完 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未設定模型 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_samples_api_v1_extractions_samples_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionSample"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_sample_api_v1_extractions_samples__key__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_quota_api_v1_extractions_quota_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionQuota"];
                 };
             };
             /** @description Validation Error */

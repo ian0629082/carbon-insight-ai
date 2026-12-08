@@ -26,6 +26,11 @@ export async function uploadBill(form: FormData): Promise<ActionResult<Extractio
   });
 }
 
+/** Run the extraction on a built-in sample bill (recorded answer, no model call). */
+export async function startSample(key: string): Promise<ActionResult<ExtractionSummary>> {
+  return run(() => api.startSample(key));
+}
+
 /** Store the reviewed fields as an activity record. */
 export async function confirmBill(id: number, body: ExtractionConfirm): Promise<ActionResult<ExtractionDetail>> {
   return run(() => api.confirmBill(id, body));

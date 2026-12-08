@@ -5,7 +5,7 @@ import { useId, useState, useTransition } from "react";
 
 import { uploadBill } from "./actions";
 
-export function BillUploader() {
+export function BillUploader({ disabled = false }: { disabled?: boolean }) {
   const id = useId();
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
@@ -30,7 +30,7 @@ export function BillUploader() {
     <div className="space-y-4">
       <label
         htmlFor={id}
-        className="flex cursor-pointer flex-col gap-1 rounded-md border border-dashed border-rule bg-sheet px-5 py-6 hover:border-ink-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus"
+        className="flex cursor-pointer flex-col gap-1 rounded-md border border-dashed border-rule bg-sheet px-5 py-6 hover:border-ink-soft has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus"
       >
         <span className="font-medium">{file ? file.name : "選擇單據檔案"}</span>
         <span className="text-sm text-ink-soft">
@@ -43,7 +43,7 @@ export function BillUploader() {
           type="file"
           accept="application/pdf,image/png,image/jpeg,image/webp"
           className="sr-only"
-          disabled={pending}
+          disabled={pending || disabled}
           onChange={(event) => {
             setFile(event.target.files?.[0] ?? null);
             setError(null);
@@ -53,7 +53,7 @@ export function BillUploader() {
       <button
         type="button"
         onClick={submit}
-        disabled={!file || pending}
+        disabled={!file || pending || disabled}
         className="rounded-md bg-ink px-5 py-2.5 font-medium text-sheet hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {pending ? "上傳中…" : "上傳並開始抽取"}

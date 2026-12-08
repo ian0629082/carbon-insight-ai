@@ -48,3 +48,8 @@ LLM_TIMEOUT_SECONDS = float(os.getenv("LLM_TIMEOUT_SECONDS", 60))
 # Bill uploads for extraction: size cap, and how long the original file is kept.
 MAX_DOCUMENT_BYTES = int(os.getenv("MAX_DOCUMENT_BYTES", 5 * 1024 * 1024))
 DOCUMENT_RETENTION_DAYS = int(os.getenv("DOCUMENT_RETENTION_DAYS", 7))
+
+# Cost guard for the public demo: model calls allowed per day (Taiwan time) across all
+# visitors. Sample bills and re-uploaded files are answered from recordings and do not
+# count. 0 disables uploads that need the model.
+DAILY_EXTRACTION_LIMIT = int(os.getenv("DAILY_EXTRACTION_LIMIT", 20))

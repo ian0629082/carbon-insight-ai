@@ -3,11 +3,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ErrorNote, Loading, PageTitle } from "@/components/page-states";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, api, type ExtractionQuota } from "@/lib/api";
 import { DOCUMENT_TYPE_LABEL } from "@/lib/extraction";
 import { formatDateTime } from "@/lib/format";
 
 import { BillUploader } from "./bill-uploader";
+import { SamplePicker } from "./sample-picker";
 import { StatusBadge } from "./status-badge";
 
 export const metadata: Metadata = { title: "單據抽取" };
@@ -18,9 +19,22 @@ export default function ExtractionsPage() {
       <PageTitle lead="上傳電費單、天然氣帳單或加油單據，由 AI 讀出用量、期間與金額。每個欄位都附信心分數；分數偏低或對帳不符的欄位會標出來，由你核對修正後才寫入活動資料。">
         單據抽取
       </PageTitle>
+      <section className="space-y-3">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold">試用範例單據</h2>
+          <p className="text-sm text-ink-soft">
+            合成的示範單據，附有預先記錄的模型回答：不需等待、不占每日次數，一樣走完檢查、對帳與人工確認流程。
+          </p>
+        </div>
+        <Suspense fallback={<Loading label="正在讀取範例單據…" />}>
+          <Samples />
+        </Suspense>
+      </section>
       <section className="max-w-xl space-y-3">
-        <h2 className="text-lg font-semibold">上傳單據</h2>
-        <BillUploader />
+        <h2 className="text-lg font-semibold">上傳自己的單據</h2>
+        <Suspense fallback={<Loading label="正在確認今日可用次數…" />}>
+          <Upload />
+        </Suspense>
         <p className="text-sm text-ink-soft">
           請勿上傳真實企業的帳單：展示站的資料所有訪客共用，原始檔案保存 7 天後刪除。
         </p>
@@ -32,6 +46,52 @@ export default function ExtractionsPage() {
         </Suspense>
       </section>
     </div>
+  );
+}
+
+async function Samples() {
+  const samples = await api.extractionSamples().catch(() => null);
+  if (!samples) return <ErrorNote message="無法讀取範例單據。" />;
+  if (samples.length === 0) return <p className="text-ink-soft">目前沒有範例單據。</p>;
+  return <SamplePicker samples={samples} />;
+}
+
+async function Upload() {
+  let quota: ExtractionQuota;
+  try {
+    quota = await api.extractionQuota();
+  } catch (error) {
+    return <ErrorNote message={error instanceof ApiError ? error.message : "無法讀取今日可用次數。"} />;
+  }
+  const open = quota.model_available && quota.remaining > 0;
+  return (
+    <>
+      <QuotaNote quota={quota} />
+      <BillUploader disabled={!open} />
+    </>
+  );
+}
+
+function QuotaNote({ quota }: { quota: ExtractionQuota }) {
+  if (!quota.model_available) {
+    return (
+      <p role="status" className="rounded-md bg-warn-bg px-4 py-3 text-sm">
+        AI 抽取目前未啟用，可以先試用上方的範例單據。
+      </p>
+    );
+  }
+  if (quota.remaining === 0) {
+    return (
+      <p role="status" className="rounded-md bg-warn-bg px-4 py-3 text-sm">
+        今天的 {quota.limit} 次抽取已經用完，{formatDateTime(quota.resets_at)} 重新開放；範例單據不受影響。
+      </p>
+    );
+  }
+  return (
+    <p className="text-sm text-ink-soft">
+      為控制費用，展示站每天最多呼叫模型 <span className="num">{quota.limit}</span> 次（所有訪客共用），今天還剩{" "}
+      <span className="num font-medium text-ink">{quota.remaining}</span> 次。同一個檔案重新上傳會沿用先前的結果，不占次數。
+    </p>
   );
 }
 

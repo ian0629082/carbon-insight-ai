@@ -16,6 +16,7 @@ from .base import (
 )
 from .fake import FakeLLMClient
 from .openai_client import OpenAIClient
+from .replay import ReplayClient
 
 __all__ = [
     "FakeLLMClient",
@@ -25,6 +26,7 @@ __all__ = [
     "LLMResponseError",
     "LLMUnavailable",
     "OpenAIClient",
+    "ReplayClient",
     "StructuredRequest",
     "StructuredResponse",
     "Usage",

@@ -1,0 +1,50 @@
+[
+  {
+    "key": "electricity",
+    "title": "電費單（PDF）",
+    "description": "掃描歪斜又模糊，用量單位印成「度」",
+    "file": "electricity-bill.pdf",
+    "sha256": "cde5d2fdb0035dd8988f64eb7b6cd44be5e2b07cdb804559cf6609d8b3579fa6",
+    "source": "eval/synthetic_bills --count 50 --seed 42, bill-001",
+    "response": {
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "prompt_version": "bill-extraction/v1",
+      "raw_text": "{\n  \"document_type\": \"electricity_bill\",\n  \"printed_unit\": \"度\",\n  \"fields\": {\n    \"activity_type\": {\n      \"value\": \"外購電力\",\n      \"confidence\": 0.99,\n      \"evidence\": \"電費通知單\"\n    },\n    \"quantity\": {\n      \"value\": 2846,\n      \"confidence\": 0.99,\n      \"evidence\": \"本期用電量 2,846 度\"\n    },\n    \"unit\": {\n      \"value\": \"kWh\",\n      \"confidence\": 0.99,\n      \"evidence\": \"本期用電量 2,846 度\"\n    },\n    \"period_start\": {\n      \"value\": \"2025-06-01\",\n      \"confidence\": 0.99,\n      \"evidence\": \"計費期間 2025-06-01\"\n    },\n    \"period_end\": {\n      \"value\": \"2025-06-30\",\n      \"confidence\": 0.99,\n      \"evidence\": \"2025-06-01 ～ 2025-06-30\"\n    },\n    \"issue_date\": {\n      \"value\": \"2025-07-10\",\n      \"confidence\": 0.99,\n      \"evidence\": \"出帳日期 2025-07-10\"\n    },\n    \"total_amount\": {\n      \"value\": 13162,\n      \"confidence\": 0.99,\n      \"evidence\": \"合計 13,162 元\"\n    },\n    \"document_number\": {\n      \"value\": \"27-99-7724-41-8\",\n      \"confidence\": 0.99,\n      \"evidence\": \"電號 27-99-7724-41-8\"\n    },\n    \"vendor_name\": {\n      \"value\": \"示範能源公用事業\",\n      \"confidence\": 0.99,\n      \"evidence\": \"示範能源公用事業\"\n    },\n    \"customer_name\": {\n      \"value\": \"示範物流有限公司 新竹辦公室\",\n      \"confidence\": 0.95,\n      \"evidence\": \"示範物流有限公司 新竹辦公室\"\n    },\n    \"site_address\": {\n      \"value\": \"新竹市東區合成大道2號5樓\",\n      \"confidence\": 0.9,\n      \"evidence\": \"新竹市東區合成大道2號5樓\"\n    }\n  },\n  \"cross_check\": {\n    \"line_items\": [\n      {\n        \"description\": \"流動電費\",\n        \"quantity\": 2846,\n        \"unit_price\": 3.93,\n        \"amount\": 11185\n      },\n      {\n        \"description\": \"基本電費\",\n        \"quantity\": null,\n        \"unit_price\": null,\n        \"amount\": 1350\n      },\n      {\n        \"description\": \"營業稅\",\n        \"quantity\": null,\n        \"unit_price\": null,\n        \"amount\": 627\n      }\n    ],\n    \"meter_previous\": null,\n    \"meter_current\": null,\n    \"meter_multiplier\": null\n  }\n}",
+      "input_tokens": 4651,
+      "output_tokens": 931
+    }
+  },
+  {
+    "key": "gas",
+    "title": "瓦斯費帳單（照片）",
+    "description": "拍照角度歪斜，還有手寫備註",
+    "file": "gas-bill.png",
+    "sha256": "9cf2b2682cac30ca9f067d13277a1548a2f14b5f447c9a9da1d570a132855300",
+    "source": "eval/synthetic_bills --count 50 --seed 42, bill-002",
+    "response": {
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "prompt_version": "bill-extraction/v1",
+      "raw_text": "{\n  \"document_type\": \"gas_bill\",\n  \"printed_unit\": \"m³\",\n  \"fields\": {\n    \"activity_type\": {\n      \"value\": \"天然氣\",\n      \"confidence\": 0.99,\n      \"evidence\": \"天然氣費繳費通知單\"\n    },\n    \"quantity\": {\n      \"value\": 78.4,\n      \"confidence\": 0.99,\n      \"evidence\": \"本期用氣量 78.4 m³\"\n    },\n    \"unit\": {\n      \"value\": \"m3\",\n      \"confidence\": 0.99,\n      \"evidence\": \"78.4 m³\"\n    },\n    \"period_start\": {\n      \"value\": \"2025-05-01\",\n      \"confidence\": 0.99,\n      \"evidence\": \"計費期間 2025-05-01\"\n    },\n    \"period_end\": {\n      \"value\": \"2025-05-31\",\n      \"confidence\": 0.99,\n      \"evidence\": \"2025-05-31\"\n    },\n    \"issue_date\": {\n      \"value\": \"2025-06-12\",\n      \"confidence\": 0.99,\n      \"evidence\": \"出帳日期 2025-06-12\"\n    },\n    \"total_amount\": {\n      \"value\": 1521,\n      \"confidence\": 0.99,\n      \"evidence\": \"應繳總金額 NT$ 1,521\"\n    },\n    \"document_number\": {\n      \"value\": \"G45364966\",\n      \"confidence\": 0.99,\n      \"evidence\": \"用戶編號 G45364966\"\n    },\n    \"vendor_name\": {\n      \"value\": \"範例瓦斯有限公司\",\n      \"confidence\": 0.99,\n      \"evidence\": \"範例瓦斯有限公司\"\n    },\n    \"customer_name\": {\n      \"value\": \"合成製造股份有限公司 新竹辦公室\",\n      \"confidence\": 0.99,\n      \"evidence\": \"用戶名稱 合成製造股份有限公司 新竹辦公室\"\n    },\n    \"site_address\": {\n      \"value\": \"新竹市東區合成大道2號5樓\",\n      \"confidence\": 0.99,\n      \"evidence\": \"用氣地址 新竹市東區合成大道2號5樓\"\n    }\n  },\n  \"cross_check\": {\n    \"line_items\": [\n      {\n        \"description\": \"燃氣費\",\n        \"quantity\": 78.4,\n        \"unit_price\": 17.59,\n        \"amount\": 1379\n      },\n      {\n        \"description\": \"基本費\",\n        \"quantity\": null,\n        \"unit_price\": null,\n        \"amount\": 70\n      },\n      {\n        \"description\": \"營業稅\",\n        \"quantity\": null,\n        \"unit_price\": null,\n        \"amount\": 72\n      }\n    ],\n    \"meter_previous\": null,\n    \"meter_current\": null,\n    \"meter_multiplier\": null\n  }\n}",
+      "input_tokens": 4396,
+      "output_tokens": 798
+    }
+  },
+  {
+    "key": "fuel",
+    "title": "加油月結對帳單（照片）",
+    "description": "民國日期、模糊、壓縮雜訊，用量要把多筆加油加總",
+    "file": "fuel-statement.jpg",
+    "sha256": "40d0918073f273862e96e6a97e5c6168e37e2b308e634fb5676b6d4c22ea7a2b",
+    "source": "eval/synthetic_bills --count 50 --seed 42, bill-042",
+    "response": {
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "prompt_version": "bill-extraction/v1",
+      "raw_text": "{\n  \"document_type\": \"fuel_statement\",\n  \"printed_unit\": \"Liter\",\n  \"fields\": {\n    \"activity_type\": {\n      \"value\": \"汽油\",\n      \"confidence\": 0.99,\n      \"evidence\": \"油品：汽油\"\n    },\n    \"quantity\": {\n      \"value\": 428.82,\n      \"confidence\": 0.99,\n      \"evidence\": \"合計 428.82\"\n    },\n    \"unit\": {\n      \"value\": \"L\",\n      \"confidence\": 0.99,\n      \"evidence\": \"數量（Liter）\"\n    },\n    \"period_start\": {\n      \"value\": \"2025-07-01\",\n      \"confidence\": 0.99,\n      \"evidence\": \"對帳期間 114年07月01日\"\n    },\n    \"period_end\": {\n      \"value\": \"2025-07-31\",\n      \"confidence\": 0.99,\n      \"evidence\": \"114年07月31日\"\n    },\n    \"issue_date\": {\n      \"value\": \"2025-08-02\",\n      \"confidence\": 0.99,\n      \"evidence\": \"製表日期 114年08月02日\"\n    },\n    \"total_amount\": {\n      \"value\": 13306,\n      \"confidence\": 0.99,\n      \"evidence\": \"本期應付金額：NT$ 13,306（含稅）\"\n    },\n    \"document_number\": {\n      \"value\": \"ST202507-1169\",\n      \"confidence\": 0.99,\n      \"evidence\": \"對帳單號 ST202507-1169\"\n    },\n    \"vendor_name\": {\n      \"value\": \"示範能源 中山加油站\",\n      \"confidence\": 0.99,\n      \"evidence\": \"示範能源 中山加油站\"\n    },\n    \"customer_name\": {\n      \"value\": \"永豐示範股份有限公司 嘉達倉儲中心\",\n      \"confidence\": 0.78,\n      \"evidence\": \"永豐示範股份有限公司 嘉達倉儲中心\"\n    },\n    \"site_address\": {\n      \"value\": null,\n      \"confidence\": 0.99,\n      \"evidence\": null\n    }\n  },\n  \"cross_check\": {\n    \"line_items\": [\n      {\n        \"description\": \"汽油\",\n        \"quantity\": 70.35,\n        \"unit_price\": 33.4,\n        \"amount\": 2350\n      },\n      {\n        \"description\": \"汽油\",\n        \"quantity\": 158.33,\n        \"unit_price\": 30.7,\n        \"amount\": 4861\n      },\n      {\n        \"description\": \"汽油\",\n        \"quantity\": 131.94,\n        \"unit_price\": 31.2,\n        \"amount\": 4117\n      },\n      {\n        \"description\": \"汽油\",\n        \"quantity\": 68.2,\n        \"unit_price\": 29,\n        \"amount\": 1978\n      }\n    ],\n    \"meter_previous\": null,\n    \"meter_current\": null,\n    \"meter_multiplier\": null\n  }\n}",
+      "input_tokens": 4550,
+      "output_tokens": 1222
+    }
+  }
+]

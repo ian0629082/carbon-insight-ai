@@ -12,18 +12,18 @@ from __future__ import annotations
 import hashlib
 import logging
 from collections.abc import Callable
-from dataclasses import asdict
-from datetime import timedelta
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app import config
-from app.extraction import DocumentError, ExtractionResult, extract_bill, prepare_document
+from app.extraction import DocumentError, ExtractionResult, PreparedDocument, extract_bill, prepare_document
 from app.extraction.prompt import FIELD_NAMES
-from app.llm import LLMClient, LLMResponseError, LLMUnavailable
+from app.llm import LLMClient, LLMResponseError, LLMUnavailable, ReplayClient
 from app.models import ActivityRecord, Company, Extraction, SourceDocument, utcnow
 from app.repositories import load_rules
 from app.services.calculation import validate
@@ -43,13 +43,21 @@ def purge_expired_documents(db: Session) -> int:
     return result.rowcount or 0
 
 
-def create_extraction(db: Session, filename: str, data: bytes) -> Extraction:
+def create_extraction(
+    db: Session,
+    filename: str,
+    data: bytes,
+    *,
+    origin: str = "model",
+    document: PreparedDocument | None = None,
+) -> Extraction:
     """Validates and stores an upload and queues its extraction.
 
     Raises DocumentError for files that cannot become page images, so the client gets
-    an immediate 422 instead of a job that fails later.
+    an immediate 422 instead of a job that fails later. Pass `document` when the caller
+    has already prepared it.
     """
-    document = prepare_document(data)
+    document = document or prepare_document(data)
     purge_expired_documents(db)
     now = utcnow()
     source = SourceDocument(
@@ -61,7 +69,9 @@ def create_extraction(db: Session, filename: str, data: bytes) -> Extraction:
         created_at=now,
         expires_at=now + timedelta(days=config.DOCUMENT_RETENTION_DAYS),
     )
-    extraction = Extraction(document=source, status="queued", page_count=len(document.pages), created_at=now)
+    extraction = Extraction(
+        document=source, status="queued", origin=origin, page_count=len(document.pages), created_at=now
+    )
     db.add_all([source, extraction])
     db.commit()
     return extraction
@@ -119,6 +129,54 @@ def run_extraction(extraction_id: int, client: LLMClient, session_factory: Calla
             job.needs_review = result.needs_review
         job.finished_at = utcnow()
         db.commit()
+
+
+# --- Reuse and daily limit ------------------------------------------------------------
+
+# Taiwan has no daylight saving time, so a fixed offset is exact (and needs no tz database).
+TAIPEI = timezone(timedelta(hours=8), "Asia/Taipei")
+
+
+def find_reusable(db: Session, fingerprint: str) -> Extraction | None:
+    """The latest successful model answer to an identical request (same model, prompt and pages)."""
+    return db.scalar(
+        select(Extraction)
+        .where(
+            Extraction.fingerprint == fingerprint,
+            Extraction.origin == "model",
+            Extraction.status == "succeeded",
+            Extraction.raw_output.is_not(None),
+        )
+        .order_by(Extraction.id.desc())
+        .limit(1)
+    )
+
+
+def replay_client(job: Extraction) -> ReplayClient:
+    return ReplayClient(job.raw_output, provider=job.provider, model=job.model, prompt_version=job.prompt_version)
+
+
+@dataclass(frozen=True)
+class Quota:
+    limit: int
+    used: int
+    resets_at: datetime
+
+    @property
+    def remaining(self) -> int:
+        return max(self.limit - self.used, 0)
+
+
+def daily_quota(db: Session, now: datetime | None = None) -> Quota:
+    """Model calls started today (Taiwan time), failed ones included: they were paid for too."""
+    local = (now or utcnow()).astimezone(TAIPEI)
+    day_start = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    used = db.scalar(
+        select(func.count())
+        .select_from(Extraction)
+        .where(Extraction.origin == "model", Extraction.created_at >= day_start.astimezone(UTC))
+    )
+    return Quota(config.DAILY_EXTRACTION_LIMIT, used or 0, (day_start + timedelta(days=1)).astimezone(UTC))
 
 
 def fail_interrupted_jobs(db: Session) -> int:

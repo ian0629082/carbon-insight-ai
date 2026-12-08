@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { ErrorNote, Loading } from "@/components/page-states";
 import { ApiError, api, type ExtractionDetail } from "@/lib/api";
-import { DOCUMENT_TYPE_LABEL, FIELD_LABEL, isPending } from "@/lib/extraction";
+import { DOCUMENT_TYPE_LABEL, FIELD_LABEL, ORIGIN_LABEL, ORIGIN_NOTE, isPending } from "@/lib/extraction";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
 import { StatusBadge } from "../status-badge";
@@ -61,6 +61,7 @@ async function Detail({ params }: Pick<PageProps<"/extractions/[id]">, "params">
           )}
           <span className="num">上傳於 {formatDateTime(extraction.created_at)}</span>
         </div>
+        {ORIGIN_NOTE[extraction.origin] && <p className="text-sm text-ink-soft">{ORIGIN_NOTE[extraction.origin]}</p>}
       </header>
 
       {isPending(extraction.status) && (
@@ -247,6 +248,8 @@ function AuditTrail({ extraction }: { extraction: ExtractionDetail }) {
         </dd>
         <dt className="text-ink-soft">Prompt 版本</dt>
         <dd>{llm.prompt_version}</dd>
+        <dt className="text-ink-soft">來源</dt>
+        <dd>{ORIGIN_LABEL[extraction.origin]}</dd>
         <dt className="text-ink-soft">Token</dt>
         <dd>
           輸入 {llm.input_tokens ?? "—"}，輸出 {llm.output_tokens ?? "—"}

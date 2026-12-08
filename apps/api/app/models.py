@@ -155,11 +155,17 @@ class Extraction(Base):
     """One extraction run: background-job state plus everything needed to audit the result."""
 
     __tablename__ = "extractions"
-    __table_args__ = (CheckConstraint("status IN ('queued', 'running', 'succeeded', 'failed')", name="status_valid"),)
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'running', 'succeeded', 'failed')", name="status_valid"),
+        CheckConstraint("origin IN ('model', 'sample', 'reused')", name="origin_valid"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     document_id: Mapped[int] = mapped_column(ForeignKey("source_documents.id", ondelete="CASCADE"), index=True)
     status: Mapped[str] = mapped_column(String(20), default="queued", index=True)
+    # Where the answer came from: a model call (counts against the daily limit), a built-in
+    # sample's recorded answer, or the earlier answer to an identical upload.
+    origin: Mapped[str] = mapped_column(String(10), default="model", server_default="model", index=True)
     error_code: Mapped[str | None] = mapped_column(String(50))
     error_message: Mapped[str | None] = mapped_column(String(500))
 
