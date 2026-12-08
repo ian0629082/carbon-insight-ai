@@ -20,7 +20,7 @@ def test_sample_file_total_uses_official_factors():
     body = response.json()
     assert body["issues"] == []
     assert body["unmatched"] == []
-    assert round(body["kpis"]["total_tco2e"], 5) == 154.48741
+    assert round(body["kpis"]["total_tco2e"], 5) == 154.48413
     assert body["kpis"]["scope1_tco2e"] + body["kpis"]["scope2_tco2e"] == body["kpis"]["total_tco2e"]
     assert body["monthly"] and body["by_activity"]
 

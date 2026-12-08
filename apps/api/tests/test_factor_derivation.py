@@ -15,11 +15,12 @@ def test_csv_is_generated_from_the_inputs():
 
 
 def test_fuel_factors_follow_the_guideline_formula():
-    # LHV (kcal/L) × 4.1868e-9 TJ/kcal × (CO2 + CH4 × 30 + N2O × 265) kg/TJ, worked by hand.
+    # LHV (kcal/L) × 4.1868e-9 TJ/kcal × (CO2 + CH4 × 28 + N2O × 265) kg/TJ, worked by hand.
+    # Combustion methane is non-fossil (GWP 28): MOENV FAQ, 排放量計算 Q10.
     expected = {
-        "汽油": 7586 * 4.1868e-9 * (69300 + 25 * 30 + 8 * 265),
-        "柴油": 8636 * 4.1868e-9 * (74100 + 3.9 * 30 + 3.9 * 265),
-        "天然氣": 8067 * 4.1868e-9 * (56100 + 1 * 30 + 0.1 * 265),
+        "汽油": 7586 * 4.1868e-9 * (69300 + 25 * 28 + 8 * 265),
+        "柴油": 8636 * 4.1868e-9 * (74100 + 3.9 * 28 + 3.9 * 265),
+        "天然氣": 8067 * 4.1868e-9 * (56100 + 1 * 28 + 0.1 * 265),
     }
     factors = {f.activity_type: f for f in derive(load_inputs(INPUTS))}
     for activity, value in expected.items():

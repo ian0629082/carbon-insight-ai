@@ -176,4 +176,4 @@ def test_sample_total_is_traceable():
     clean, issues = validate_records(records, rules_data)
     results, unmatched = calculate_emissions(clean, factors, rules_data)
     assert issues.empty and unmatched.empty
-    assert round(results["emissions_tco2e"].sum(), 5) == 154.48741
+    assert round(results["emissions_tco2e"].sum(), 5) == 154.48413
