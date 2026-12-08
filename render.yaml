@@ -6,8 +6,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    # Deploy from the rebuild branch until it is merged into main.
-    branch: v2-rebuild
+    branch: main
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: .
     healthCheckPath: /health
