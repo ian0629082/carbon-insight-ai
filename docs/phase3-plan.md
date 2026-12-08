@@ -15,7 +15,7 @@
 | `LLMClient` | 只有 `generate_structured()`（Structured Outputs＋vision） | 新增 `embed()`；回答生成可沿用 `generate_structured()` |
 | `FakeLLMClient` | 依請求回傳固定答案 | 補上確定性的假 embedding（例如以文字雜湊產生向量），讓 CI 不需要金鑰 |
 | `ReplayClient`／每日上限 | 只用於單據抽取 | 問答也要有預錄答案與每日次數上限 |
-| 排放係數 | `data/emission_factors.csv` 只有 4 筆「示範係數」 | 匯入環境部 113 年公告排放係數（ODS），作為結構化資料 |
+| 排放係數 | `data/emission_factors.csv` 只有 4 筆「示範係數」 | 匯入環境部 113 年公告排放係數（ODS），作為結構化資料。**已完成**：改由 `data/factor_inputs.json`（公告 kg/TJ 係數、114 年度熱值、114 年度產業電力排碳係數）換算產生 |
 | 抽取結果 | `ExtractionResult.to_activity_row()` 產出活動資料 | 係數建議以此為輸入 |
 | 部署 | Neon 支援 pgvector，需在 production 執行 migration | 確認 Neon 上 `CREATE EXTENSION vector` 成功 |
 

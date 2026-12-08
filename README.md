@@ -5,7 +5,7 @@
 **線上展示**：<https://carbon-insight-phi.vercel.app>　｜　**API 文件**：<https://carbon-insight-api.onrender.com/docs>
 
 > 後端使用 Render 免費方案，閒置後第一次開啟需要約 1 分鐘喚醒。
-> 排放係數為示範數值，計算結果不代表正式盤查、查驗或申報結果；請勿上傳真實企業資料。
+> 排放係數依環境部與經濟部公告值換算（見 `data/factor_inputs.json`），但計算結果仍不代表正式盤查、查驗或申報結果；請勿上傳真實企業資料。
 
 ## 解決什麼問題
 
@@ -93,7 +93,7 @@ docker compose up --build
 - 前端：<http://localhost:3000>
 - API 文件：<http://localhost:8000/docs>
 
-API 容器啟動時會自動執行 migration 並載入示範係數。
+API 容器啟動時會自動執行 migration 並載入排放係數。
 
 ### 分開啟動
 
@@ -151,7 +151,7 @@ cd apps/web; npm run typecheck; npm run lint
 ## 限制
 
 - 沒有使用者帳號與權限，線上展示站的資料所有訪客共用。
-- 排放係數為示範數值，只涵蓋 2025 年；其他年度的資料會列為「缺少係數」。
+- 排放係數只涵蓋 2025 年（114 年度熱值與電力排碳係數）；其他年度的資料會列為「缺少係數」。燃料係數由公告的 kg/TJ 係數乘上年度低位熱值換算，車用汽油的 CH4、N2O 因單據無法得知車輛排氣控制技術，採保守選項；修改輸入後執行 `python -m scripts.build_emission_factors` 重新產生。
 - 去識別流程在伺服器端處理，公開展示站不應上傳真實資料。
 - 單據抽取在展示站每天最多呼叫模型 20 次（所有訪客共用）；範例單據使用預先記錄的模型回答，不受限制。
 

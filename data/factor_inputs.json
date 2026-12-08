@@ -1,0 +1,76 @@
+{
+  "_comment": "Official inputs for data/emission_factors.csv. Edit here, then run `python -m scripts.build_emission_factors` in apps/api. Numbers are transcribed from the sources below; tests check the CSV matches them.",
+  "sources": {
+    "moenv_factors": {
+      "title": "環境部113年2月5日公告「溫室氣體排放係數」",
+      "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/113%E5%B9%B42%E6%9C%885%E6%97%A5%E5%85%AC%E5%91%8A%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E4%BF%82%E6%95%B8.ods"
+    },
+    "moenv_heat_values_114": {
+      "title": "環境部氣候變遷署「114年度車用汽油、柴油、液化石油氣及天然氣之熱值」（2026/02/10）",
+      "url": "https://ghgregistry.moenv.gov.tw/epa_ghg/News/NewsCont.aspx?Type_ID=1&Record_ID=3268"
+    },
+    "moeaea_electricity_114": {
+      "title": "經濟部能源署公布114年度公用售電業電力排碳係數（2026/06/02）",
+      "url": "https://www.moea.gov.tw/MNS/populace/news/News.aspx?kind=1&menu_id=40&news_id=122891"
+    },
+    "guideline_formula": {
+      "title": "溫室氣體排放量盤查作業指引113年版，第2-6頁：排放量 = 活動數據 × 低位熱值 × 單位轉換因子 × 排放係數 × 溫暖化潛勢",
+      "url": "https://ghgregistry.moenv.gov.tw/upload/Tools/AI/%E6%BA%AB%E5%AE%A4%E6%B0%A3%E9%AB%94%E6%8E%92%E6%94%BE%E9%87%8F%E7%9B%A4%E6%9F%A5%E4%BD%9C%E6%A5%AD%E6%8C%87%E5%BC%95113%E5%B9%B4%E7%89%88.pdf"
+    }
+  },
+  "tj_per_kcal": 4.1868e-9,
+  "gwp": {
+    "_source": "moenv_factors 附表四（IPCC AR5）；化石燃料燃燒排放之甲烷適用 fossil methane 30",
+    "CO2": 1,
+    "CH4": 30,
+    "N2O": 265
+  },
+  "fuels": [
+    {
+      "factor_id": "EF002",
+      "activity_type": "汽油",
+      "unit": "L",
+      "valid_year": 2025,
+      "table": "附表一 二、移動燃燒排放源（車用汽油）",
+      "kg_per_tj": { "CO2": 69300, "CH4": 25, "N2O": 8 },
+      "kg_per_tj_note": "CH4、N2O 取「氧化觸媒」選項：單據無法得知車輛排氣控制技術，依保守原則採三個選項中 CO2e 最高者",
+      "lower_heating_value": 7586,
+      "heat_value_unit": "kcal/L",
+      "heat_value_note": "114年度車用汽油低位熱值"
+    },
+    {
+      "factor_id": "EF003",
+      "activity_type": "柴油",
+      "unit": "L",
+      "valid_year": 2025,
+      "table": "附表一 二、移動燃燒排放源（柴油）",
+      "kg_per_tj": { "CO2": 74100, "CH4": 3.9, "N2O": 3.9 },
+      "kg_per_tj_note": "依系統規則柴油歸為移動燃燒",
+      "lower_heating_value": 8636,
+      "heat_value_unit": "kcal/L",
+      "heat_value_note": "114年度柴油低位熱值"
+    },
+    {
+      "factor_id": "EF004",
+      "activity_type": "天然氣",
+      "unit": "m3",
+      "valid_year": 2025,
+      "table": "附表一 一、固定燃燒排放源（天然氣）",
+      "kg_per_tj": { "CO2": 56100, "CH4": 1, "N2O": 0.1 },
+      "kg_per_tj_note": "天然氣以公用天然氣事業供應之管線瓦斯（NG1）計",
+      "lower_heating_value": 8067,
+      "heat_value_unit": "kcal/m3",
+      "heat_value_note": "114年度NG1天然氣低位熱值（高位熱值8,963 × 90%）"
+    }
+  ],
+  "electricity": [
+    {
+      "factor_id": "EF001",
+      "activity_type": "外購電力",
+      "unit": "kWh",
+      "valid_year": 2025,
+      "factor_value": 0.466,
+      "note": "產業電力排碳係數0.466 kgCO2e/度，供企業盤查及揭露使用（公用售電業整體為0.467）"
+    }
+  ]
+}

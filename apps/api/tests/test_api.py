@@ -14,13 +14,13 @@ def test_health():
     assert client.get("/health").json() == {"status": "ok"}
 
 
-def test_sample_file_matches_v1_total():
+def test_sample_file_total_uses_official_factors():
     response = upload((DATA_DIR / "sample_valid.csv").read_bytes())
     assert response.status_code == 200
     body = response.json()
     assert body["issues"] == []
     assert body["unmatched"] == []
-    assert round(body["kpis"]["total_tco2e"], 5) == 161.37595
+    assert round(body["kpis"]["total_tco2e"], 5) == 154.48741
     assert body["kpis"]["scope1_tco2e"] + body["kpis"]["scope2_tco2e"] == body["kpis"]["total_tco2e"]
     assert body["monthly"] and body["by_activity"]
 

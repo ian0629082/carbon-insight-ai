@@ -65,7 +65,7 @@ def test_company_emissions_match_stateless_calculation():
     company = client.get("/api/v1/companies").json()[0]
     stored = client.get(f"/api/v1/companies/{company['id']}/emissions").json()
     preview = client.post("/api/v1/calculations", files={"file": ("s.csv", sample(), "text/csv")}).json()
-    assert round(stored["kpis"]["total_tco2e"], 5) == round(preview["kpis"]["total_tco2e"], 5) == 161.37595
+    assert round(stored["kpis"]["total_tco2e"], 5) == round(preview["kpis"]["total_tco2e"], 5) == 154.48741
     assert stored["yearly"] and stored["anomalies"]
     # Traceability: every calculated row points to the batch it was imported from.
     assert all(row["import_batch_id"] for row in stored["results"])

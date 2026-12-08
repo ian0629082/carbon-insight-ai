@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </nav>
           </div>
           <p className="hidden px-6 text-xs leading-relaxed text-ink-soft md:absolute md:bottom-8 md:block">
-            排放係數為示範值，計算結果僅供展示與初步分析，不代表正式盤查結果。
+            排放係數依環境部、經濟部公告值換算；計算結果僅供展示與初步分析，不代表正式盤查結果。
           </p>
         </header>
         <main className="mx-auto w-full max-w-6xl min-w-0 px-5 py-8 md:px-10 md:py-12">{children}</main>

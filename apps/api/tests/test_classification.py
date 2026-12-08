@@ -135,7 +135,7 @@ def test_suggestion_is_cited_and_compared_with_the_rule(setup):
     # Seeded rules: diesel is Scope 1 mobile combustion, so the suggestion agrees.
     assert body["current_rule"] == {"scope": "Scope 1", "category": "移動燃燒"}
     assert body["rule_status"] == "matches"
-    assert body["current_factor"]["is_demo"] is True
+    assert body["current_factor"]["is_demo"] is False  # official factors, see data/factor_inputs.json
     assert body["origin"] == "model"
 
 

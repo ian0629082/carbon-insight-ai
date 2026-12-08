@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "排放係數" };
 export default function FactorsPage() {
   return (
     <div className="space-y-8">
-      <PageTitle lead="計算時依活動類型、單位與活動年度選用係數；同一組合只允許一個係數，避免重複計算。目前為示範數值，正式盤查請依主管機關公告更新。">
+      <PageTitle lead="計算時依活動類型、單位與活動年度選用係數；同一組合只允許一個係數，避免重複計算。燃料係數由環境部公告的 kg/TJ 係數乘上年度低位熱值與溫暖化潛勢換算，外購電力採經濟部能源署公告的產業電力排碳係數；出處欄列出每個輸入值。">
         排放係數
       </PageTitle>
       <Suspense fallback={<Loading label="正在讀取排放係數…" />}>
@@ -48,7 +48,7 @@ async function Factors() {
               <td className="num px-4 py-2.5 text-right whitespace-nowrap">
                 {formatNumber(f.factor_value)} <span className="text-ink-soft">{f.factor_unit}</span>
               </td>
-              <td className="px-4 py-2.5 text-ink-soft">
+              <td className="max-w-2xl px-4 py-2.5 text-ink-soft">
                 {f.source}（{f.version}）
               </td>
             </tr>
