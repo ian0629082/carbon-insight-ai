@@ -678,6 +678,75 @@
         }
       }
     },
+    "/api/v1/extractions/{extraction_id}/confirm": {
+      "post": {
+        "tags": [
+          "extractions"
+        ],
+        "summary": "Confirm",
+        "description": "Confirm the reviewed fields and store them as one activity record.\n\nDifferences between the submitted values and the model output are kept as\ncorrections. 409 if the job did not succeed, was already confirmed, or the record\nid already exists for the company; 422 if the values fail validation.",
+        "operationId": "confirm_api_v1_extractions__extraction_id__confirm_post",
+        "parameters": [
+          {
+            "name": "extraction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Extraction Id"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractionConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -968,6 +1037,55 @@
           "record_count"
         ],
         "title": "CompanyOut"
+      },
+      "Correction": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "extracted": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extracted"
+          },
+          "corrected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "extracted",
+          "corrected"
+        ],
+        "title": "Correction"
       },
       "CrossCheckLine": {
         "properties": {
@@ -1459,6 +1577,52 @@
         ],
         "title": "ExtractedField"
       },
+      "ExtractionConfirm": {
+        "properties": {
+          "values": {
+            "$ref": "#/components/schemas/ExtractionValues"
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Company"
+          },
+          "site": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Site"
+          },
+          "department": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Department"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Id",
+            "description": "活動資料編號；未填時用單據號碼，再不然用 BILL-{抽取編號}"
+          }
+        },
+        "type": "object",
+        "required": [
+          "values",
+          "company",
+          "site",
+          "department"
+        ],
+        "title": "ExtractionConfirm"
+      },
       "ExtractionDetail": {
         "properties": {
           "id": {
@@ -1522,6 +1686,11 @@
             },
             "type": "array",
             "title": "Review Fields"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "title": "Reviewed",
+            "description": "是否已人工確認並寫入活動資料"
           },
           "error_code": {
             "anyOf": [
@@ -1628,6 +1797,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Document Expires At"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExtractionReview"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "人工確認結果；尚未確認時為 null"
           }
         },
         "type": "object",
@@ -1640,6 +1820,7 @@
           "document_type",
           "needs_review",
           "review_fields",
+          "reviewed",
           "error_code",
           "error_message",
           "created_at",
@@ -1650,9 +1831,81 @@
           "llm",
           "raw_output",
           "document_available",
-          "document_expires_at"
+          "document_expires_at",
+          "review"
         ],
         "title": "ExtractionDetail"
+      },
+      "ExtractionReview": {
+        "properties": {
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reviewed At"
+          },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/Correction"
+            },
+            "type": "array",
+            "title": "Corrections"
+          },
+          "activity_record_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Record Id",
+            "description": "寫入的活動資料；資料被刪除後為 null"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Id"
+          },
+          "company_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Id"
+          },
+          "import_batch_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Batch Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reviewed_at",
+          "corrections",
+          "activity_record_id",
+          "record_id",
+          "company_id",
+          "import_batch_id"
+        ],
+        "title": "ExtractionReview"
       },
       "ExtractionSummary": {
         "properties": {
@@ -1718,6 +1971,11 @@
             "type": "array",
             "title": "Review Fields"
           },
+          "reviewed": {
+            "type": "boolean",
+            "title": "Reviewed",
+            "description": "是否已人工確認並寫入活動資料"
+          },
           "error_code": {
             "anyOf": [
               {
@@ -1768,12 +2026,141 @@
           "document_type",
           "needs_review",
           "review_fields",
+          "reviewed",
           "error_code",
           "error_message",
           "created_at",
           "finished_at"
         ],
         "title": "ExtractionSummary"
+      },
+      "ExtractionValues": {
+        "properties": {
+          "activity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Type"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount"
+          },
+          "document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Number"
+          },
+          "vendor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Name"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "site_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Address"
+          }
+        },
+        "type": "object",
+        "title": "ExtractionValues",
+        "description": "The fields as the reviewer confirms them (null when the bill does not show it)."
       },
       "HTTPValidationError": {
         "properties": {

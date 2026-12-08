@@ -196,6 +196,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/extractions/{extraction_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm
+         * @description Confirm the reviewed fields and store them as one activity record.
+         *
+         *     Differences between the submitted values and the model output are kept as
+         *     corrections. 409 if the job did not succeed, was already confirmed, or the record
+         *     id already exists for the company; 422 if the values fail validation.
+         */
+        post: operations["confirm_api_v1_extractions__extraction_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -303,6 +327,15 @@ export interface components {
             name: string;
             /** Record Count */
             record_count: number;
+        };
+        /** Correction */
+        Correction: {
+            /** Field */
+            field: string;
+            /** Extracted */
+            extracted: string | number | null;
+            /** Corrected */
+            corrected: string | number | null;
         };
         /** CrossCheckLine */
         CrossCheckLine: {
@@ -457,6 +490,21 @@ export interface components {
             /** Needs Review */
             needs_review: boolean;
         };
+        /** ExtractionConfirm */
+        ExtractionConfirm: {
+            values: components["schemas"]["ExtractionValues"];
+            /** Company */
+            company: string;
+            /** Site */
+            site: string;
+            /** Department */
+            department: string;
+            /**
+             * Record Id
+             * @description 活動資料編號；未填時用單據號碼，再不然用 BILL-{抽取編號}
+             */
+            record_id?: string | null;
+        };
         /** ExtractionDetail */
         ExtractionDetail: {
             /** Id */
@@ -478,6 +526,11 @@ export interface components {
             needs_review: boolean | null;
             /** Review Fields */
             review_fields: string[];
+            /**
+             * Reviewed
+             * @description 是否已人工確認並寫入活動資料
+             */
+            reviewed: boolean;
             /** Error Code */
             error_code: string | null;
             /** Error Message */
@@ -512,6 +565,29 @@ export interface components {
              * Format: date-time
              */
             document_expires_at: string;
+            /** @description 人工確認結果；尚未確認時為 null */
+            review: components["schemas"]["ExtractionReview"] | null;
+        };
+        /** ExtractionReview */
+        ExtractionReview: {
+            /**
+             * Reviewed At
+             * Format: date-time
+             */
+            reviewed_at: string;
+            /** Corrections */
+            corrections: components["schemas"]["Correction"][];
+            /**
+             * Activity Record Id
+             * @description 寫入的活動資料；資料被刪除後為 null
+             */
+            activity_record_id: number | null;
+            /** Record Id */
+            record_id: string | null;
+            /** Company Id */
+            company_id: number | null;
+            /** Import Batch Id */
+            import_batch_id: number | null;
         };
         /** ExtractionSummary */
         ExtractionSummary: {
@@ -534,6 +610,11 @@ export interface components {
             needs_review: boolean | null;
             /** Review Fields */
             review_fields: string[];
+            /**
+             * Reviewed
+             * @description 是否已人工確認並寫入活動資料
+             */
+            reviewed: boolean;
             /** Error Code */
             error_code: string | null;
             /** Error Message */
@@ -545,6 +626,34 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+        };
+        /**
+         * ExtractionValues
+         * @description The fields as the reviewer confirms them (null when the bill does not show it).
+         */
+        ExtractionValues: {
+            /** Activity Type */
+            activity_type?: string | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Issue Date */
+            issue_date?: string | null;
+            /** Total Amount */
+            total_amount?: number | null;
+            /** Document Number */
+            document_number?: string | null;
+            /** Vendor Name */
+            vendor_name?: string | null;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Site Address */
+            site_address?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1069,6 +1178,43 @@ export interface operations {
                     "image/png": unknown;
                     "image/jpeg": unknown;
                     "image/webp": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_api_v1_extractions__extraction_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
+            path: {
+                extraction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtractionConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionDetail"];
                 };
             };
             /** @description Validation Error */

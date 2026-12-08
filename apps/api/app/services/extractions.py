@@ -16,14 +16,18 @@ from dataclasses import asdict
 from datetime import timedelta
 from typing import Any
 
+import pandas as pd
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app import config
 from app.extraction import DocumentError, ExtractionResult, extract_bill, prepare_document
+from app.extraction.prompt import FIELD_NAMES
 from app.llm import LLMClient, LLMResponseError, LLMUnavailable
-from app.models import Extraction, SourceDocument, utcnow
+from app.models import ActivityRecord, Company, Extraction, SourceDocument, utcnow
 from app.repositories import load_rules
+from app.services.calculation import validate
+from app.services.imports import import_records
 
 logger = logging.getLogger(__name__)
 
@@ -125,3 +129,120 @@ def fail_interrupted_jobs(db: Session) -> int:
         job.finished_at = utcnow()
     db.commit()
     return len(jobs)
+
+
+# --- Human review -------------------------------------------------------------------------
+
+DATE_FIELDS = ("period_start", "period_end", "issue_date")
+
+
+class ReviewConflict(Exception):
+    """The extraction cannot be confirmed in its current state (HTTP 409)."""
+
+
+class ReviewInvalid(Exception):
+    """The confirmed values do not pass validation (HTTP 422)."""
+
+    def __init__(self, issues: list[str]):
+        super().__init__("；".join(issues))
+        self.issues = issues
+
+
+def _clean(value: Any) -> Any:
+    if isinstance(value, str):
+        value = value.strip()
+        return value or None
+    return value
+
+
+def _same(a: Any, b: Any) -> bool:
+    numbers = (int, float)
+    if isinstance(a, numbers) and isinstance(b, numbers) and not isinstance(a, bool) and not isinstance(b, bool):
+        return float(a) == float(b)
+    return a == b
+
+
+def _check_dates(values: dict[str, Any]) -> list[str]:
+    issues = []
+    parsed = {}
+    for name in DATE_FIELDS:
+        if values[name] is None:
+            continue
+        try:
+            parsed[name] = pd.Timestamp(values[name]).date()
+            if parsed[name].isoformat() != values[name]:
+                raise ValueError
+        except ValueError:
+            issues.append(f"{name}：日期需為 YYYY-MM-DD")
+    if "period_start" in parsed and "period_end" in parsed and parsed["period_start"] > parsed["period_end"]:
+        issues.append("period_start：起日晚於迄日")
+    return issues
+
+
+def confirm_extraction(
+    db: Session,
+    job: Extraction,
+    *,
+    values: dict[str, Any],
+    company: str,
+    site: str,
+    department: str,
+    record_id: str | None = None,
+) -> Extraction:
+    """Turns a reviewed extraction into an activity record, in one transaction.
+
+    `values` are the fields as the reviewer left them. The differences from the model
+    output are stored as corrections, so every number keeps both versions.
+    """
+    if job.status != "succeeded":
+        raise ReviewConflict("只有抽取成功的紀錄可以確認")
+    if job.reviewed_at is not None:
+        raise ReviewConflict("這筆抽取已經確認過，不能重複寫入")
+
+    values = {name: _clean(values.get(name)) for name in FIELD_NAMES}
+    company, site, department = company.strip(), site.strip(), department.strip()
+    record_id = _clean(record_id) or values["document_number"] or f"BILL-{job.id}"
+
+    issues = _check_dates(values)
+    row = {
+        "record_id": record_id,
+        "date": values["period_end"],
+        "company": company,
+        "site": site,
+        "department": department,
+        "activity_type": values["activity_type"],
+        "quantity": values["quantity"],
+        "unit": values["unit"],
+    }
+    validated = validate(pd.DataFrame([row]), load_rules(db))
+    issues += [f"{issue['field']}：{issue['message']}" for issue in validated.issues.to_dict("records")]
+    if issues:
+        raise ReviewInvalid(issues)
+
+    existing = db.scalar(
+        select(ActivityRecord.id)
+        .join(Company, Company.id == ActivityRecord.company_id)
+        .where(Company.name == company, ActivityRecord.record_id == record_id)
+    )
+    if existing is not None:
+        raise ReviewConflict(f"{company} 已有紀錄編號 {record_id}，請改用其他編號")
+
+    filename = f"單據 #{job.id}：{job.document.filename}"[:255]
+    import_records(db, validated, filename, commit=False)
+    record = db.scalar(
+        select(ActivityRecord)
+        .join(Company, Company.id == ActivityRecord.company_id)
+        .where(Company.name == company, ActivityRecord.record_id == record_id)
+    )
+
+    extracted = {name: field["value"] for name, field in (job.result or {}).get("fields", {}).items()}
+    job.corrections = [
+        {"field": name, "extracted": extracted.get(name), "corrected": values[name]}
+        for name in FIELD_NAMES
+        if not _same(extracted.get(name), values[name])
+    ]
+    job.reviewed_values = values
+    job.reviewed_at = utcnow()
+    job.activity_record = record
+    db.commit()
+    return job

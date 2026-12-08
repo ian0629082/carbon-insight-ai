@@ -1,0 +1,91 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { ErrorNote, Loading, PageTitle } from "@/components/page-states";
+import { ApiError, api } from "@/lib/api";
+import { DOCUMENT_TYPE_LABEL } from "@/lib/extraction";
+import { formatDateTime } from "@/lib/format";
+
+import { BillUploader } from "./bill-uploader";
+import { StatusBadge } from "./status-badge";
+
+export const metadata: Metadata = { title: "單據抽取" };
+
+export default function ExtractionsPage() {
+  return (
+    <div className="space-y-12">
+      <PageTitle lead="上傳電費單、天然氣帳單或加油單據，由 AI 讀出用量、期間與金額。每個欄位都附信心分數；分數偏低或對帳不符的欄位會標出來，由你核對修正後才寫入活動資料。">
+        單據抽取
+      </PageTitle>
+      <section className="max-w-xl space-y-3">
+        <h2 className="text-lg font-semibold">上傳單據</h2>
+        <BillUploader />
+        <p className="text-sm text-ink-soft">
+          請勿上傳真實企業的帳單：展示站的資料所有訪客共用，原始檔案保存 7 天後刪除。
+        </p>
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">最近的抽取</h2>
+        <Suspense fallback={<Loading label="正在讀取抽取紀錄…" />}>
+          <RecentExtractions />
+        </Suspense>
+      </section>
+    </div>
+  );
+}
+
+async function RecentExtractions() {
+  let items;
+  try {
+    items = await api.extractions();
+  } catch (error) {
+    return <ErrorNote message={error instanceof ApiError ? error.message : "無法讀取抽取紀錄。"} />;
+  }
+  if (items.length === 0) {
+    return <p className="text-ink-soft">還沒有任何抽取紀錄。</p>;
+  }
+  return (
+    <div className="overflow-x-auto rounded-md border border-rule bg-sheet">
+      <table className="w-full text-left text-sm">
+        <thead className="border-b border-rule text-ink-soft">
+          <tr>
+            <th className="px-4 py-2 font-medium">編號</th>
+            <th className="px-4 py-2 font-medium">檔案</th>
+            <th className="px-4 py-2 font-medium">單據類型</th>
+            <th className="px-4 py-2 font-medium">上傳時間</th>
+            <th className="px-4 py-2 font-medium">狀態</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.id} className="border-b border-rule-soft last:border-0">
+              <td className="num px-4 py-2.5">
+                <Link href={`/extractions/${item.id}`} className="underline decoration-rule underline-offset-4">
+                  #{item.id}
+                </Link>
+              </td>
+              <td className="max-w-64 truncate px-4 py-2.5">
+                <Link href={`/extractions/${item.id}`} className="hover:underline">
+                  {item.filename}
+                </Link>
+              </td>
+              <td className="px-4 py-2.5 text-ink-soft">
+                {item.document_type ? DOCUMENT_TYPE_LABEL[item.document_type] ?? item.document_type : "—"}
+              </td>
+              <td className="num px-4 py-2.5 whitespace-nowrap text-ink-soft">{formatDateTime(item.created_at)}</td>
+              <td className="px-4 py-2.5">
+                <StatusBadge
+                  status={item.status}
+                  needsReview={item.needs_review}
+                  reviewFields={item.review_fields}
+                  reviewed={item.reviewed}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

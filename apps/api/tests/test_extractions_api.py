@@ -137,3 +137,108 @@ def test_jobs_cut_off_by_a_restart_are_marked_failed():
         fake = FakeLLMClient(answer())
         run_extraction(job.id, fake, SessionLocal)
         assert fake.requests == []
+
+
+# --- human review -------------------------------------------------------------------------
+
+REVIEWED = {
+    "activity_type": "外購電力",
+    "quantity": 2846,
+    "unit": "kWh",
+    "period_start": "2025-06-01",
+    "period_end": "2025-06-30",
+    "issue_date": "2025-07-10",
+    "total_amount": 13162,
+    "document_number": "27-99-7724-41-8",
+    "vendor_name": "合成電力股份有限公司",
+    "customer_name": "示範物流有限公司 新竹辦公室",
+    "site_address": "新竹市東區合成大道2號5樓",
+}
+
+
+def confirm(job_id: int, values=None, **overrides):
+    body = {
+        "values": {**REVIEWED, **(values or {})},
+        "company": "示範物流",
+        "site": "新竹辦公室",
+        "department": "總務部",
+    }
+    return client.post(f"/api/v1/extractions/{job_id}/confirm", json={**body, **overrides})
+
+
+def test_confirming_stores_corrections_and_creates_a_traceable_record(model):
+    model.responder = answer(quantity=640189)  # the reviewer fixes the misread quantity
+    job_id = upload(pdf_bytes(), "六月電費.pdf").json()["id"]
+
+    response = confirm(job_id)
+    assert response.status_code == 200
+    review = response.json()["review"]
+    assert review["corrections"] == [{"field": "quantity", "extracted": 640189, "corrected": 2846.0}]
+    assert review["record_id"] == "27-99-7724-41-8"
+
+    companies = client.get("/api/v1/companies").json()
+    assert [(c["name"], c["record_count"]) for c in companies] == [("示範物流", 1)]
+    assert review["company_id"] == companies[0]["id"]
+    emissions = client.get(f"/api/v1/companies/{review['company_id']}/emissions").json()
+    [row] = emissions["results"]
+    assert row["quantity"] == 2846 and row["date"].startswith("2025-06-30")
+    assert row["import_batch_id"] == review["import_batch_id"]
+    batch = next(b for b in client.get("/api/v1/imports").json() if b["id"] == review["import_batch_id"])
+    assert batch["filename"] == f"單據 #{job_id}：六月電費.pdf" and batch["imported_rows"] == 1
+
+    # The model output is untouched: both versions stay on record.
+    detail = client.get(f"/api/v1/extractions/{job_id}").json()
+    assert detail["fields"]["quantity"]["value"] == 640189 and detail["review"] == review
+    assert client.get("/api/v1/extractions").json()[0]["reviewed"] is True
+
+
+def test_unchanged_values_record_no_corrections(model):
+    job_id = upload(pdf_bytes()).json()["id"]
+    assert confirm(job_id).json()["review"]["corrections"] == []
+
+
+def test_an_extraction_is_confirmed_only_once(model):
+    job_id = upload(pdf_bytes()).json()["id"]
+    assert confirm(job_id).status_code == 200
+    second = confirm(job_id, record_id="OTHER-1")
+    assert second.status_code == 409 and "已經確認過" in second.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("values", "message"),
+    [
+        ({"unit": "m3"}, "unit"),
+        ({"quantity": 0}, "quantity"),
+        ({"quantity": None}, "quantity"),
+        ({"period_end": "114/06/30"}, "period_end"),
+        ({"period_start": "2025-07-01"}, "起日晚於迄日"),
+    ],
+)
+def test_invalid_values_are_rejected_and_nothing_is_stored(model, values, message):
+    job_id = upload(pdf_bytes()).json()["id"]
+    response = confirm(job_id, values)
+    assert response.status_code == 422 and message in response.json()["detail"]
+    assert client.get("/api/v1/companies").json() == []
+    assert client.get(f"/api/v1/extractions/{job_id}").json()["review"] is None
+
+
+def test_record_id_must_be_new_for_the_company(model):
+    first = upload(pdf_bytes()).json()["id"]
+    second = upload(pdf_bytes()).json()["id"]
+    assert confirm(first).status_code == 200
+    duplicate = confirm(second)
+    assert duplicate.status_code == 409 and "27-99-7724-41-8" in duplicate.json()["detail"]
+    assert confirm(second, record_id="BILL-JUNE-COPY").status_code == 200
+
+
+def test_record_id_falls_back_to_the_extraction_id(model):
+    job_id = upload(pdf_bytes()).json()["id"]
+    review = confirm(job_id, {"document_number": None}).json()["review"]
+    assert review["record_id"] == f"BILL-{job_id}"
+
+
+def test_failed_extractions_cannot_be_confirmed(model):
+    model.responder = LLMUnavailable("down")
+    job_id = upload(pdf_bytes()).json()["id"]
+    assert confirm(job_id).status_code == 409
+    assert confirm(999999).status_code == 404

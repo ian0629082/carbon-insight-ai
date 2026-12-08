@@ -184,4 +184,14 @@ class Extraction(Base):
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    # Human review: the confirmed values, what was changed from the model output, and the
+    # activity record they became. Together with the fields above this is the audit trail.
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_values: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    corrections: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON)
+    activity_record_id: Mapped[int | None] = mapped_column(
+        ForeignKey("activity_records.id", ondelete="SET NULL"), index=True
+    )
+
     document: Mapped[SourceDocument] = relationship()
+    activity_record: Mapped[ActivityRecord | None] = relationship()

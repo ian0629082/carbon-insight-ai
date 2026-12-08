@@ -12,8 +12,14 @@ from app.db import SessionLocal, get_db
 from app.extraction import DocumentError
 from app.llm import LLMClient, LLMUnavailable, create_llm_client
 from app.models import Extraction, SourceDocument
-from app.schemas import ExtractionDetail, ExtractionSummary
-from app.services.extractions import create_extraction, run_extraction
+from app.schemas import ExtractionConfirm, ExtractionDetail, ExtractionSummary
+from app.services.extractions import (
+    ReviewConflict,
+    ReviewInvalid,
+    confirm_extraction,
+    create_extraction,
+    run_extraction,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["extractions"])
 DB = Annotated[Session, Depends(get_db)]
@@ -38,6 +44,7 @@ def _summary(job: Extraction) -> dict:
         "document_type": job.document_type,
         "needs_review": job.needs_review,
         "review_fields": result.get("review_fields", []),
+        "reviewed": job.reviewed_at is not None,
         "error_code": job.error_code,
         "error_message": job.error_message,
         "created_at": job.created_at,
@@ -58,8 +65,20 @@ def _detail(job: Extraction) -> ExtractionDetail:
             "output_tokens": job.output_tokens,
             "latency_ms": job.latency_ms,
         }
+    review = None
+    if job.reviewed_at is not None:
+        record = job.activity_record
+        review = {
+            "reviewed_at": job.reviewed_at,
+            "corrections": job.corrections or [],
+            "activity_record_id": job.activity_record_id,
+            "record_id": record.record_id if record else None,
+            "company_id": record.company_id if record else None,
+            "import_batch_id": record.import_batch_id if record else None,
+        }
     return ExtractionDetail(
         **_summary(job),
+        review=review,
         printed_unit=job.printed_unit,
         fields=result.get("fields"),
         cross_check=result.get("cross_check"),
@@ -132,3 +151,30 @@ def get_document(extraction_id: int, db: DB) -> Response:
         raise HTTPException(status_code=410, detail="原始檔案已超過保存期限並刪除")
     disposition = f"inline; filename*=UTF-8''{quote(document.filename)}"
     return Response(document.content, media_type=document.media_type, headers={"Content-Disposition": disposition})
+
+
+@router.post("/extractions/{extraction_id}/confirm", response_model=ExtractionDetail)
+def confirm(extraction_id: int, body: ExtractionConfirm, db: DB) -> ExtractionDetail:
+    """Confirm the reviewed fields and store them as one activity record.
+
+    Differences between the submitted values and the model output are kept as
+    corrections. 409 if the job did not succeed, was already confirmed, or the record
+    id already exists for the company; 422 if the values fail validation.
+    """
+    job = _get(db, extraction_id)
+    try:
+        confirm_extraction(
+            db,
+            job,
+            values=body.values.model_dump(),
+            company=body.company,
+            site=body.site,
+            department=body.department,
+            record_id=body.record_id,
+        )
+    except ReviewConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ReviewInvalid as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    db.expire_all()  # answer with what was stored, exactly as a later GET would
+    return _detail(_get(db, extraction_id))

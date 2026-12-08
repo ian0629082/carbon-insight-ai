@@ -6,8 +6,8 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for the Docker image.
   output: "standalone",
   experimental: {
-    // CSV uploads go through Server Actions; the API itself caps files at 2 MB.
-    serverActions: { bodySizeLimit: "3mb" },
+    // Uploads go through Server Actions; the API caps CSV files at 2 MB and bills at 5 MB.
+    serverActions: { bodySizeLimit: "6mb" },
   },
   turbopack: {
     rules: {

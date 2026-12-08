@@ -224,6 +224,7 @@ class ExtractionSummary(BaseModel):
     document_type: str | None
     needs_review: bool | None
     review_fields: list[str]
+    reviewed: bool = Field(description="是否已人工確認並寫入活動資料")
     error_code: str | None
     error_message: str | None
     created_at: datetime
@@ -238,3 +239,48 @@ class ExtractionDetail(ExtractionSummary):
     raw_output: str | None = Field(description="模型原始輸出，作為稽核依據")
     document_available: bool = Field(description="原始檔案是否仍在保存期限內")
     document_expires_at: datetime
+    review: ExtractionReview | None = Field(description="人工確認結果；尚未確認時為 null")
+
+
+class ExtractionValues(BaseModel):
+    """The fields as the reviewer confirms them (null when the bill does not show it)."""
+
+    activity_type: str | None = None
+    quantity: float | None = None
+    unit: str | None = None
+    period_start: str | None = None
+    period_end: str | None = None
+    issue_date: str | None = None
+    total_amount: float | None = None
+    document_number: str | None = None
+    vendor_name: str | None = None
+    customer_name: str | None = None
+    site_address: str | None = None
+
+
+class ExtractionConfirm(BaseModel):
+    values: ExtractionValues
+    company: str = Field(min_length=1, max_length=200)
+    site: str = Field(min_length=1, max_length=200)
+    department: str = Field(min_length=1, max_length=200)
+    record_id: str | None = Field(
+        default=None, max_length=100, description="活動資料編號；未填時用單據號碼，再不然用 BILL-{抽取編號}"
+    )
+
+
+class Correction(BaseModel):
+    field: str
+    extracted: str | int | float | None
+    corrected: str | int | float | None
+
+
+class ExtractionReview(BaseModel):
+    reviewed_at: datetime
+    corrections: list[Correction]
+    activity_record_id: int | None = Field(description="寫入的活動資料；資料被刪除後為 null")
+    record_id: str | None
+    company_id: int | None
+    import_batch_id: int | None
+
+
+ExtractionDetail.model_rebuild()

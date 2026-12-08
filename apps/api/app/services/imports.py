@@ -30,12 +30,15 @@ def _get_or_create(db: Session, cache: dict, model, **keys):
     return cache[cache_key]
 
 
-def import_records(db: Session, validated: ValidatedRecords, filename: str) -> ImportOutcome:
+def import_records(db: Session, validated: ValidatedRecords, filename: str, *, commit: bool = True) -> ImportOutcome:
     """Insert valid rows. A record_id that already exists for the same company is skipped
     and reported (never overwritten), matching v1 behaviour.
 
     Duplicates are detected with a query up front instead of catching IntegrityError per
     row: in PostgreSQL a failed INSERT aborts the whole transaction.
+
+    With commit=False the rows are only flushed, so a caller can finish its own changes
+    in the same transaction (used when confirming a bill extraction).
     """
     valid = validated.valid
     cache: dict = {}
@@ -84,5 +87,8 @@ def import_records(db: Session, validated: ValidatedRecords, filename: str) -> I
             )
         )
 
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return ImportOutcome(batch, duplicates)

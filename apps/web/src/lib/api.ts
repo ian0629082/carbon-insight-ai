@@ -10,6 +10,9 @@ export type Company = Schemas["CompanyOut"];
 export type CompanyEmissions = Schemas["CompanyEmissionsResponse"];
 export type EmissionFactor = Schemas["EmissionFactor"];
 export type DeidentifyResponse = Schemas["DeidentifyResponse"];
+export type ExtractionSummary = Schemas["ExtractionSummary"];
+export type ExtractionDetail = Schemas["ExtractionDetail"];
+export type ExtractionConfirm = Schemas["ExtractionConfirm"];
 
 // The browser never talks to the API directly: Server Components and Server Actions
 // call it from the Next.js server, so the API URL stays internal and no CORS is needed.
@@ -26,15 +29,18 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
+async function send(path: string, init?: RequestInit): Promise<Response> {
   try {
     const headers = new Headers(init?.headers);
     if (API_KEY) headers.set("X-API-Key", API_KEY);
-    response = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init, headers });
+    return await fetch(`${API_URL}${path}`, { cache: "no-store", ...init, headers });
   } catch {
     throw new ApiError("無法連線到後端 API。若是剛閒置一段時間，後端可能正在喚醒，請稍候 30 秒再試一次。", 503);
   }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init);
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     const detail = typeof body?.detail === "string" ? body.detail : `API 回應 ${response.status}`;
@@ -57,4 +63,16 @@ export const api = {
   preview: (form: FormData) => request<CalculationResponse>("/api/v1/calculations", { method: "POST", body: form }),
   import: (form: FormData) => request<ImportResponse>("/api/v1/imports", { method: "POST", body: form }),
   deidentify: (form: FormData) => request<DeidentifyResponse>("/api/v1/deidentify", { method: "POST", body: form }),
+  extractions: () => request<ExtractionSummary[]>("/api/v1/extractions"),
+  extraction: (id: number) => request<ExtractionDetail>(`/api/v1/extractions/${id}`),
+  uploadBill: (form: FormData) =>
+    request<ExtractionSummary>("/api/v1/extractions", { method: "POST", body: form }),
+  confirmBill: (id: number, body: ExtractionConfirm) =>
+    request<ExtractionDetail>(`/api/v1/extractions/${id}/confirm`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" },
+    }),
+  /** Raw response, streamed to the browser by the document route handler. */
+  billDocument: (id: number) => send(`/api/v1/extractions/${id}/document`),
 };
