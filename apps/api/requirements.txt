@@ -7,3 +7,5 @@ sqlalchemy>=2.0,<3
 alembic>=1.13,<2
 psycopg[binary]>=3.2,<4
 openai>=1.66,<4
+pillow>=10,<13
+pypdfium2>=4.30,<6

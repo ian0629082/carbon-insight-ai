@@ -4,6 +4,7 @@ UNIT_ALIASES = {
     "kwh": "kWh",
     "KWH": "kWh",
     "度": "kWh",
+    "千瓦小時": "kWh",
     "l": "L",
     "liter": "L",
     "litre": "L",
