@@ -1,0 +1,1195 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Carbon Insight API",
+    "description": "碳排活動資料驗證與 Scope 1／Scope 2 計算 API。計算結果僅供展示與初步分析。",
+    "version": "2.0.0-dev"
+  },
+  "paths": {
+    "/api/v1/calculations": {
+      "post": {
+        "tags": [
+          "calculations"
+        ],
+        "summary": "Preview Calculation",
+        "description": "Validate an activity-data CSV and calculate emissions **without saving anything**.\n\nUse `POST /api/v1/imports` to store the valid rows.",
+        "operationId": "preview_calculation_api_v1_calculations_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_calculation_api_v1_calculations_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/emission-factors": {
+      "get": {
+        "tags": [
+          "calculations"
+        ],
+        "summary": "List Emission Factors",
+        "operationId": "list_emission_factors_api_v1_emission_factors_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EmissionFactor"
+                  },
+                  "type": "array",
+                  "title": "Response List Emission Factors Api V1 Emission Factors Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports": {
+      "get": {
+        "tags": [
+          "records"
+        ],
+        "summary": "List Imports",
+        "operationId": "list_imports_api_v1_imports_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportBatchOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Imports Api V1 Imports Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "records"
+        ],
+        "summary": "Create Import",
+        "description": "Validate a CSV and store its valid rows as one import batch.\n\nRows with validation errors are not stored. Rows whose `record_id` already exists\nfor the same company are skipped and listed in `duplicates`.",
+        "operationId": "create_import_api_v1_imports_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_import_api_v1_imports_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/companies": {
+      "get": {
+        "tags": [
+          "records"
+        ],
+        "summary": "List Companies",
+        "operationId": "list_companies_api_v1_companies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Companies Api V1 Companies Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/companies/{company_id}/emissions": {
+      "get": {
+        "tags": [
+          "records"
+        ],
+        "summary": "Company Emissions",
+        "description": "Emissions dashboard data for one company, calculated from stored records.",
+        "operationId": "company_emissions_api_v1_companies__company_id__emissions_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyEmissionsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deidentify": {
+      "post": {
+        "tags": [
+          "de-identification"
+        ],
+        "summary": "Deidentify",
+        "description": "Return a de-identified copy of an activity CSV. Nothing is stored.\n\nFree-text columns are removed unless listed in `retained_free_text`. The response\nlists the detected free-text columns and email/phone-like values found in them,\nso the client can ask the user before re-submitting with columns retained.",
+        "operationId": "deidentify_api_v1_deidentify_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_deidentify_api_v1_deidentify_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidentifyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActivityEmission": {
+        "properties": {
+          "activity_type": {
+            "type": "string",
+            "title": "Activity Type"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "emissions_tco2e": {
+            "type": "number",
+            "title": "Emissions Tco2E"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity_type",
+          "scope",
+          "emissions_tco2e"
+        ],
+        "title": "ActivityEmission"
+      },
+      "Body_create_import_api_v1_imports_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_create_import_api_v1_imports_post"
+      },
+      "Body_deidentify_api_v1_deidentify_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "retained_free_text": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retained Free Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_deidentify_api_v1_deidentify_post"
+      },
+      "Body_preview_calculation_api_v1_calculations_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_calculation_api_v1_calculations_post"
+      },
+      "CalculationResponse": {
+        "properties": {
+          "quality": {
+            "$ref": "#/components/schemas/QualityMetrics"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "file_error": {
+            "type": "boolean",
+            "title": "File Error"
+          },
+          "kpis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Kpis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "monthly": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyEmission"
+            },
+            "type": "array",
+            "title": "Monthly"
+          },
+          "by_activity": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityEmission"
+            },
+            "type": "array",
+            "title": "By Activity"
+          },
+          "unmatched": {
+            "items": {
+              "$ref": "#/components/schemas/UnmatchedRecord"
+            },
+            "type": "array",
+            "title": "Unmatched"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/EmissionResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quality",
+          "issues",
+          "file_error",
+          "kpis",
+          "monthly",
+          "by_activity",
+          "unmatched",
+          "results"
+        ],
+        "title": "CalculationResponse"
+      },
+      "CompanyEmissionsResponse": {
+        "properties": {
+          "company": {
+            "$ref": "#/components/schemas/CompanyOut"
+          },
+          "kpis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Kpis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "monthly": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyEmission"
+            },
+            "type": "array",
+            "title": "Monthly"
+          },
+          "by_activity": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityEmission"
+            },
+            "type": "array",
+            "title": "By Activity"
+          },
+          "yearly": {
+            "items": {
+              "$ref": "#/components/schemas/YearlyEmission"
+            },
+            "type": "array",
+            "title": "Yearly"
+          },
+          "anomalies": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyAnomaly"
+            },
+            "type": "array",
+            "title": "Anomalies"
+          },
+          "unmatched": {
+            "items": {
+              "$ref": "#/components/schemas/UnmatchedRecord"
+            },
+            "type": "array",
+            "title": "Unmatched"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/EmissionResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "kpis",
+          "monthly",
+          "by_activity",
+          "yearly",
+          "anomalies",
+          "unmatched",
+          "results"
+        ],
+        "title": "CompanyEmissionsResponse"
+      },
+      "CompanyOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "record_count": {
+            "type": "integer",
+            "title": "Record Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "record_count"
+        ],
+        "title": "CompanyOut"
+      },
+      "DeidentifyResponse": {
+        "properties": {
+          "csv": {
+            "type": "string",
+            "title": "Csv"
+          },
+          "preview": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Preview"
+          },
+          "removed_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed Columns"
+          },
+          "transformed_columns": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Transformed Columns"
+          },
+          "detected_pii": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detected Pii"
+          },
+          "detected_bill": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detected Bill"
+          },
+          "detected_free_text": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detected Free Text"
+          },
+          "retained_free_text": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Retained Free Text"
+          },
+          "free_text_risks": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Free Text Risks"
+          },
+          "original_total_tco2e": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Total Tco2E"
+          },
+          "deidentified_total_tco2e": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deidentified Total Tco2E"
+          },
+          "validation_issue_count": {
+            "type": "integer",
+            "title": "Validation Issue Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "csv",
+          "preview",
+          "removed_columns",
+          "transformed_columns",
+          "detected_pii",
+          "detected_bill",
+          "detected_free_text",
+          "retained_free_text",
+          "free_text_risks",
+          "original_total_tco2e",
+          "deidentified_total_tco2e",
+          "validation_issue_count"
+        ],
+        "title": "DeidentifyResponse"
+      },
+      "EmissionFactor": {
+        "properties": {
+          "factor_id": {
+            "type": "string",
+            "title": "Factor Id"
+          },
+          "activity_type": {
+            "type": "string",
+            "title": "Activity Type"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "factor_value": {
+            "type": "number",
+            "title": "Factor Value"
+          },
+          "factor_unit": {
+            "type": "string",
+            "title": "Factor Unit"
+          },
+          "valid_year": {
+            "type": "integer",
+            "title": "Valid Year"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "factor_id",
+          "activity_type",
+          "unit",
+          "factor_value",
+          "factor_unit",
+          "valid_year",
+          "source",
+          "version"
+        ],
+        "title": "EmissionFactor"
+      },
+      "EmissionResult": {
+        "properties": {
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Record Id"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "site": {
+            "type": "string",
+            "title": "Site"
+          },
+          "department": {
+            "type": "string",
+            "title": "Department"
+          },
+          "activity_type": {
+            "type": "string",
+            "title": "Activity Type"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "factor_id": {
+            "type": "string",
+            "title": "Factor Id"
+          },
+          "factor_value": {
+            "type": "number",
+            "title": "Factor Value"
+          },
+          "factor_unit": {
+            "type": "string",
+            "title": "Factor Unit"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Version"
+          },
+          "emissions_tco2e": {
+            "type": "number",
+            "title": "Emissions Tco2E"
+          },
+          "import_batch_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Batch Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "record_id",
+          "date",
+          "company",
+          "site",
+          "department",
+          "activity_type",
+          "quantity",
+          "unit",
+          "scope",
+          "category",
+          "factor_id",
+          "factor_value",
+          "factor_unit",
+          "source",
+          "version",
+          "emissions_tco2e"
+        ],
+        "title": "EmissionResult",
+        "description": "One calculated record with everything needed to trace the number:\nquantity × factor = emissions, the factor's source, and the import batch."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ImportBatchOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "source_rows": {
+            "type": "integer",
+            "title": "Source Rows"
+          },
+          "imported_rows": {
+            "type": "integer",
+            "title": "Imported Rows"
+          },
+          "invalid_rows": {
+            "type": "integer",
+            "title": "Invalid Rows"
+          },
+          "duplicate_rows": {
+            "type": "integer",
+            "title": "Duplicate Rows"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "filename",
+          "source_rows",
+          "imported_rows",
+          "invalid_rows",
+          "duplicate_rows",
+          "created_at"
+        ],
+        "title": "ImportBatchOut"
+      },
+      "ImportResponse": {
+        "properties": {
+          "batch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportBatchOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duplicates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Duplicates"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/QualityMetrics"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "file_error": {
+            "type": "boolean",
+            "title": "File Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch",
+          "duplicates",
+          "quality",
+          "issues",
+          "file_error"
+        ],
+        "title": "ImportResponse"
+      },
+      "Kpis": {
+        "properties": {
+          "total_tco2e": {
+            "type": "number",
+            "title": "Total Tco2E"
+          },
+          "scope1_tco2e": {
+            "type": "number",
+            "title": "Scope1 Tco2E"
+          },
+          "scope2_tco2e": {
+            "type": "number",
+            "title": "Scope2 Tco2E"
+          },
+          "largest_source": {
+            "type": "string",
+            "title": "Largest Source"
+          },
+          "largest_share_percent": {
+            "type": "number",
+            "title": "Largest Share Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_tco2e",
+          "scope1_tco2e",
+          "scope2_tco2e",
+          "largest_source",
+          "largest_share_percent"
+        ],
+        "title": "Kpis"
+      },
+      "MonthlyAnomaly": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "emissions_tco2e": {
+            "type": "number",
+            "title": "Emissions Tco2E"
+          },
+          "z_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z Score"
+          },
+          "is_anomaly": {
+            "type": "boolean",
+            "title": "Is Anomaly"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "emissions_tco2e",
+          "z_score",
+          "is_anomaly",
+          "reason"
+        ],
+        "title": "MonthlyAnomaly"
+      },
+      "MonthlyEmission": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "emissions_tco2e": {
+            "type": "number",
+            "title": "Emissions Tco2E"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "emissions_tco2e"
+        ],
+        "title": "MonthlyEmission"
+      },
+      "QualityMetrics": {
+        "properties": {
+          "total_records": {
+            "type": "integer",
+            "title": "Total Records"
+          },
+          "valid_records": {
+            "type": "integer",
+            "title": "Valid Records"
+          },
+          "error_records": {
+            "type": "integer",
+            "title": "Error Records"
+          },
+          "quality_rate": {
+            "type": "number",
+            "title": "Quality Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_records",
+          "valid_records",
+          "error_records",
+          "quality_rate"
+        ],
+        "title": "QualityMetrics"
+      },
+      "UnmatchedRecord": {
+        "properties": {
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Record Id"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "activity_type": {
+            "type": "string",
+            "title": "Activity Type"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "record_id",
+          "date",
+          "activity_type",
+          "unit",
+          "year"
+        ],
+        "title": "UnmatchedRecord"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ValidationIssue": {
+        "properties": {
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "record_id": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Id"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "record_id",
+          "severity",
+          "field",
+          "message"
+        ],
+        "title": "ValidationIssue"
+      },
+      "YearlyEmission": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "emissions_tco2e": {
+            "type": "number",
+            "title": "Emissions Tco2E"
+          },
+          "change_tco2e": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Tco2E"
+          },
+          "change_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "emissions_tco2e",
+          "change_tco2e",
+          "change_percent"
+        ],
+        "title": "YearlyEmission"
+      }
+    }
+  }
+}

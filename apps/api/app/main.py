@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import CORS_ORIGINS
-from app.routers import calculations, records
+from app.routers import calculations, deidentify, records
 
 app = FastAPI(
     title="Carbon Insight API",
@@ -14,6 +14,7 @@ app = FastAPI(
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.include_router(calculations.router)
 app.include_router(records.router)
+app.include_router(deidentify.router)
 
 
 @app.get("/health", tags=["system"])

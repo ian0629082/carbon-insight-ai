@@ -42,6 +42,37 @@ class ActivityEmission(BaseModel):
     emissions_tco2e: float
 
 
+class EmissionResult(BaseModel):
+    """One calculated record with everything needed to trace the number:
+    quantity × factor = emissions, the factor's source, and the import batch."""
+
+    record_id: str | int
+    date: str
+    company: str
+    site: str
+    department: str
+    activity_type: str
+    quantity: float
+    unit: str
+    scope: str
+    category: str
+    factor_id: str
+    factor_value: float
+    factor_unit: str
+    source: str
+    version: str | int
+    emissions_tco2e: float
+    import_batch_id: int | None = None
+
+
+class UnmatchedRecord(BaseModel):
+    record_id: str | int
+    date: str | None
+    activity_type: str
+    unit: str
+    year: float | None
+
+
 class CalculationResponse(BaseModel):
     quality: QualityMetrics
     issues: list[ValidationIssue]
@@ -49,8 +80,8 @@ class CalculationResponse(BaseModel):
     kpis: Kpis | None
     monthly: list[MonthlyEmission]
     by_activity: list[ActivityEmission]
-    unmatched: list[dict[str, Any]]
-    results: list[dict[str, Any]]
+    unmatched: list[UnmatchedRecord]
+    results: list[EmissionResult]
 
 
 class EmissionFactor(BaseModel):
@@ -114,5 +145,20 @@ class CompanyEmissionsResponse(BaseModel):
     by_activity: list[ActivityEmission]
     yearly: list[YearlyEmission]
     anomalies: list[MonthlyAnomaly]
-    unmatched: list[dict[str, Any]]
-    results: list[dict[str, Any]]
+    unmatched: list[UnmatchedRecord]
+    results: list[EmissionResult]
+
+
+class DeidentifyResponse(BaseModel):
+    csv: str
+    preview: list[dict[str, Any]]
+    removed_columns: list[str]
+    transformed_columns: dict[str, str]
+    detected_pii: list[str]
+    detected_bill: list[str]
+    detected_free_text: list[str]
+    retained_free_text: list[str]
+    free_text_risks: dict[str, int]
+    original_total_tco2e: float | None
+    deidentified_total_tco2e: float | None
+    validation_issue_count: int
