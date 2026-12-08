@@ -1,16 +1,36 @@
 from __future__ import annotations
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import CORS_ORIGINS
-from app.routers import calculations, deidentify, records
+from app.db import SessionLocal
+from app.routers import calculations, deidentify, extractions, records
 from app.security import require_api_key
+from app.services.extractions import fail_interrupted_jobs
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # Background extraction jobs live in this process; any left over were cut off by a restart.
+    with SessionLocal() as db:
+        interrupted = fail_interrupted_jobs(db)
+    if interrupted:
+        logger.warning("marked %d interrupted extraction jobs as failed", interrupted)
+    yield
+
 
 app = FastAPI(
     title="Carbon Insight API",
     version="2.0.0-dev",
     description="碳排活動資料驗證與 Scope 1／Scope 2 計算 API。計算結果僅供展示與初步分析。",
+    lifespan=lifespan,
 )
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 # /health and /docs stay open; every data endpoint needs the API key when one is configured.
@@ -18,6 +38,7 @@ protected = [Depends(require_api_key)]
 app.include_router(calculations.router, dependencies=protected)
 app.include_router(records.router, dependencies=protected)
 app.include_router(deidentify.router, dependencies=protected)
+app.include_router(extractions.router, dependencies=protected)
 
 
 @app.get("/health", tags=["system"])

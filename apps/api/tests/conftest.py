@@ -22,7 +22,15 @@ from app.db import SessionLocal, engine  # noqa: E402
 from app.seed import seed_reference_data  # noqa: E402
 
 API_DIR = Path(__file__).resolve().parents[1]
-DATA_TABLES = ["activity_records", "sites", "departments", "companies", "import_batches"]
+DATA_TABLES = [
+    "extractions",
+    "source_documents",
+    "activity_records",
+    "sites",
+    "departments",
+    "companies",
+    "import_batches",
+]
 
 
 @pytest.fixture(scope="session", autouse=True)

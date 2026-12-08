@@ -132,6 +132,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/extractions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Extractions */
+        get: operations["list_extractions_api_v1_extractions_get"];
+        put?: never;
+        /**
+         * Create
+         * @description Upload a bill (PDF, PNG, JPEG or WebP) and start extracting it in the background.
+         *
+         *     Returns at once with status `queued`; poll `GET /extractions/{id}` until the status
+         *     is `succeeded` or `failed`.
+         */
+        post: operations["create_api_v1_extractions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/extractions/{extraction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Extraction
+         * @description Job status and, once finished, every field with its confidence, evidence and issues.
+         */
+        get: operations["get_extraction_api_v1_extractions__extraction_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/extractions/{extraction_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document
+         * @description The original upload, for showing next to the extracted fields during review.
+         */
+        get: operations["get_document_api_v1_extractions__extraction_id__document_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -161,6 +225,14 @@ export interface components {
             scope: string;
             /** Emissions Tco2E */
             emissions_tco2e: number;
+        };
+        /** Body_create_api_v1_extractions_post */
+        Body_create_api_v1_extractions_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_create_import_api_v1_imports_post */
         Body_create_import_api_v1_imports_post: {
@@ -231,6 +303,28 @@ export interface components {
             name: string;
             /** Record Count */
             record_count: number;
+        };
+        /** CrossCheckLine */
+        CrossCheckLine: {
+            /** Description */
+            description: string | null;
+            /** Quantity */
+            quantity: number | null;
+            /** Unit Price */
+            unit_price: number | null;
+            /** Amount */
+            amount: number | null;
+        };
+        /** CrossCheckOut */
+        CrossCheckOut: {
+            /** Line Items */
+            line_items: components["schemas"]["CrossCheckLine"][];
+            /** Meter Previous */
+            meter_previous: number | null;
+            /** Meter Current */
+            meter_current: number | null;
+            /** Meter Multiplier */
+            meter_multiplier: number | null;
         };
         /** DashboardFilters */
         DashboardFilters: {
@@ -336,6 +430,122 @@ export interface components {
             /** Import Batch Id */
             import_batch_id?: number | null;
         };
+        /** ExtractedField */
+        ExtractedField: {
+            /** Value */
+            value: string | number | null;
+            /**
+             * Confidence
+             * @description 檢查後的信心分數（0–1），人工確認以此為準
+             */
+            confidence: number;
+            /**
+             * Model Confidence
+             * @description 模型自評的信心分數，保留做校準分析
+             */
+            model_confidence: number;
+            /**
+             * Evidence
+             * @description 模型依據的單據原文
+             */
+            evidence: string | null;
+            /**
+             * Issues
+             * @description 規則檢查或對帳發現的問題
+             */
+            issues: string[];
+            /** Needs Review */
+            needs_review: boolean;
+        };
+        /** ExtractionDetail */
+        ExtractionDetail: {
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "succeeded" | "failed";
+            /** Filename */
+            filename: string;
+            /** Media Type */
+            media_type: string;
+            /** Page Count */
+            page_count: number | null;
+            /** Document Type */
+            document_type: string | null;
+            /** Needs Review */
+            needs_review: boolean | null;
+            /** Review Fields */
+            review_fields: string[];
+            /** Error Code */
+            error_code: string | null;
+            /** Error Message */
+            error_message: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Printed Unit */
+            printed_unit: string | null;
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["ExtractedField"];
+            } | null;
+            cross_check: components["schemas"]["CrossCheckOut"] | null;
+            llm: components["schemas"]["LlmCallOut"] | null;
+            /**
+             * Raw Output
+             * @description 模型原始輸出，作為稽核依據
+             */
+            raw_output: string | null;
+            /**
+             * Document Available
+             * @description 原始檔案是否仍在保存期限內
+             */
+            document_available: boolean;
+            /**
+             * Document Expires At
+             * Format: date-time
+             */
+            document_expires_at: string;
+        };
+        /** ExtractionSummary */
+        ExtractionSummary: {
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "succeeded" | "failed";
+            /** Filename */
+            filename: string;
+            /** Media Type */
+            media_type: string;
+            /** Page Count */
+            page_count: number | null;
+            /** Document Type */
+            document_type: string | null;
+            /** Needs Review */
+            needs_review: boolean | null;
+            /** Review Fields */
+            review_fields: string[];
+            /** Error Code */
+            error_code: string | null;
+            /** Error Message */
+            error_message: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -384,6 +594,23 @@ export interface components {
             largest_source: string;
             /** Largest Share Percent */
             largest_share_percent: number;
+        };
+        /** LlmCallOut */
+        LlmCallOut: {
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Fingerprint */
+            fingerprint: string;
+            /** Input Tokens */
+            input_tokens: number | null;
+            /** Output Tokens */
+            output_tokens: number | null;
+            /** Latency Ms */
+            latency_ms: number | null;
         };
         /** MonthlyAnomaly */
         MonthlyAnomaly: {
@@ -705,6 +932,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeidentifyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_extractions_api_v1_extractions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_extractions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_api_v1_extractions_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_extraction_api_v1_extractions__extraction_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
+            path: {
+                extraction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_document_api_v1_extractions__extraction_id__document_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
+            path: {
+                extraction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "image/png": unknown;
+                    "image/jpeg": unknown;
+                    "image/webp": unknown;
                 };
             };
             /** @description Validation Error */

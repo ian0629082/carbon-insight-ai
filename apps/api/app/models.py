@@ -7,14 +7,31 @@ Changes from the v1 SQLite schema:
 - `activity_rules` moves from CSV into the database next to `emission_factors`.
 - Surrogate integer keys everywhere; v1's `factor_id` becomes `factor_code`.
 - Reduction targets are not migrated yet (out of scope for phase 1).
+
+Phase 2 adds `source_documents` (uploaded bills) and `extractions` (one LLM extraction
+run per upload: job status, model, prompt version, raw output and checked fields).
 """
 
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from typing import Any
 
-from sqlalchemy import CheckConstraint, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, deferred, mapped_column, relationship
 
 from app.db import Base
 
@@ -111,3 +128,60 @@ class EmissionFactor(Base):
     valid_year: Mapped[int] = mapped_column(Integer)
     source: Mapped[str] = mapped_column(String(500))
     version: Mapped[str] = mapped_column(String(50))
+
+
+EXTRACTION_STATUSES = ("queued", "running", "succeeded", "failed")
+
+
+class SourceDocument(Base):
+    """An uploaded bill. The file lives in the database (the demo host has no persistent
+    disk) and is cleared after `expires_at`; the row and its extractions stay as the record."""
+
+    __tablename__ = "source_documents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    media_type: Mapped[str] = mapped_column(String(50))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    # deferred: listing documents must not load every file into memory.
+    content: Mapped[bytes | None] = deferred(mapped_column(LargeBinary))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Extraction(Base):
+    """One extraction run: background-job state plus everything needed to audit the result."""
+
+    __tablename__ = "extractions"
+    __table_args__ = (CheckConstraint("status IN ('queued', 'running', 'succeeded', 'failed')", name="status_valid"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("source_documents.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="queued", index=True)
+    error_code: Mapped[str | None] = mapped_column(String(50))
+    error_message: Mapped[str | None] = mapped_column(String(500))
+
+    # Audit trail of the model call.
+    provider: Mapped[str | None] = mapped_column(String(50))
+    model: Mapped[str | None] = mapped_column(String(100))
+    prompt_version: Mapped[str | None] = mapped_column(String(50))
+    fingerprint: Mapped[str | None] = mapped_column(String(64), index=True)
+    raw_output: Mapped[str | None] = mapped_column(Text)
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+
+    # Checked result (see app.extraction): per-field value/confidence/issues and cross-check numbers.
+    page_count: Mapped[int | None] = mapped_column(Integer)
+    document_type: Mapped[str | None] = mapped_column(String(30))
+    printed_unit: Mapped[str | None] = mapped_column(String(30))
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    needs_review: Mapped[bool | None] = mapped_column(Boolean)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    document: Mapped[SourceDocument] = relationship()

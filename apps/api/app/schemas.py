@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ValidationIssue(BaseModel):
@@ -175,3 +175,66 @@ class DeidentifyResponse(BaseModel):
     original_total_tco2e: float | None
     deidentified_total_tco2e: float | None
     validation_issue_count: int
+
+
+# --- Bill extraction (phase 2) ----------------------------------------------------------
+
+ExtractionStatus = Literal["queued", "running", "succeeded", "failed"]
+
+
+class ExtractedField(BaseModel):
+    value: str | int | float | None
+    confidence: float = Field(description="檢查後的信心分數（0–1），人工確認以此為準")
+    model_confidence: float = Field(description="模型自評的信心分數，保留做校準分析")
+    evidence: str | None = Field(description="模型依據的單據原文")
+    issues: list[str] = Field(description="規則檢查或對帳發現的問題")
+    needs_review: bool
+
+
+class CrossCheckLine(BaseModel):
+    description: str | None
+    quantity: float | None
+    unit_price: float | None
+    amount: float | None
+
+
+class CrossCheckOut(BaseModel):
+    line_items: list[CrossCheckLine]
+    meter_previous: float | None
+    meter_current: float | None
+    meter_multiplier: float | None
+
+
+class LlmCallOut(BaseModel):
+    provider: str
+    model: str
+    prompt_version: str
+    fingerprint: str
+    input_tokens: int | None
+    output_tokens: int | None
+    latency_ms: int | None
+
+
+class ExtractionSummary(BaseModel):
+    id: int
+    status: ExtractionStatus
+    filename: str
+    media_type: str
+    page_count: int | None
+    document_type: str | None
+    needs_review: bool | None
+    review_fields: list[str]
+    error_code: str | None
+    error_message: str | None
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class ExtractionDetail(ExtractionSummary):
+    printed_unit: str | None
+    fields: dict[str, ExtractedField] | None
+    cross_check: CrossCheckOut | None
+    llm: LlmCallOut | None
+    raw_output: str | None = Field(description="模型原始輸出，作為稽核依據")
+    document_available: bool = Field(description="原始檔案是否仍在保存期限內")
+    document_expires_at: datetime

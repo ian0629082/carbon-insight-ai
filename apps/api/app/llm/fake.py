@@ -21,14 +21,14 @@ class FakeLLMClient:
 
     def __init__(self, responder: Responder | dict[str, Any] | None = None, model: str = "fake-model"):
         self.model = model
-        self._responder = responder
+        self.responder = responder
         self.requests: list[StructuredRequest] = []
 
     def generate_structured(self, request: StructuredRequest) -> StructuredResponse:
         self.requests.append(request)
-        if self._responder is None:
+        if self.responder is None:
             raise LLMError("FakeLLMClient 沒有設定回應內容")
-        answer = self._responder(request) if callable(self._responder) else self._responder
+        answer = self.responder(request) if callable(self.responder) else self.responder
         if isinstance(answer, Exception):
             raise answer
         # A string is passed through untouched, so tests can feed malformed output.
