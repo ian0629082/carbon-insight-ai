@@ -53,3 +53,9 @@ DOCUMENT_RETENTION_DAYS = int(os.getenv("DOCUMENT_RETENTION_DAYS", 7))
 # visitors. Sample bills and re-uploaded files are answered from recordings and do not
 # count. 0 disables uploads that need the model.
 DAILY_EXTRACTION_LIMIT = int(os.getenv("DAILY_EXTRACTION_LIMIT", 20))
+
+# Embeddings (phase 3: RAG). Unlike OPENAI_MODEL this has a default: the vector length
+# below is part of the database schema, so changing the model means a migration and a
+# re-ingest anyway. The provider follows LLM_PROVIDER ("fake" gives offline vectors).
+OPENAI_EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL") or "text-embedding-3-small"
+EMBEDDING_DIMENSIONS = 1536

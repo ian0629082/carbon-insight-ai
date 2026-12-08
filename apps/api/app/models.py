@@ -39,6 +39,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, deferred, mapped_column, relationship
 
+from app import config
 from app.db import Base
 
 
@@ -209,9 +210,8 @@ class Extraction(Base):
     activity_record: Mapped[ActivityRecord | None] = relationship()
 
 
-# Length of the vectors stored in knowledge_chunks.embedding. Fixed by the embedding model
-# (text-embedding-3-small); a model with another length needs a migration and a re-ingest.
-EMBEDDING_DIMENSIONS = 1536
+# Length of the vectors stored in knowledge_chunks.embedding (see app.config).
+EMBEDDING_DIMENSIONS = config.EMBEDDING_DIMENSIONS
 
 # pgvector on PostgreSQL; a JSON list on SQLite, so the schema and plain reads and writes
 # still work in local tests. Similarity search itself needs PostgreSQL.

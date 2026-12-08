@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from .base import (
@@ -65,17 +67,9 @@ class OpenAIClient:
         return payload
 
     def generate_structured(self, request: StructuredRequest) -> StructuredResponse:
-        import openai
-
         started = time.perf_counter()
-        try:
+        with translate_openai_errors():
             response = self._sdk.responses.create(**self._payload(request))
-        except (openai.AuthenticationError, openai.PermissionDeniedError) as exc:
-            raise LLMUnavailable(f"OpenAI 拒絕存取：{exc.__class__.__name__}") from exc
-        except (openai.APIConnectionError, openai.RateLimitError, openai.InternalServerError) as exc:
-            raise LLMUnavailable(f"OpenAI 暫時無法使用：{exc.__class__.__name__}") from exc
-        except openai.OpenAIError as exc:
-            raise LLMResponseError(f"OpenAI 請求失敗：{exc.__class__.__name__}") from exc
         latency_ms = int((time.perf_counter() - started) * 1000)
 
         if getattr(response, "status", "completed") == "incomplete":
@@ -101,6 +95,21 @@ class OpenAIClient:
             ),
             latency_ms=latency_ms,
         )
+
+
+@contextmanager
+def translate_openai_errors() -> Iterator[None]:
+    """Maps SDK exceptions to the app's LLMError types (shared by every OpenAI call)."""
+    import openai
+
+    try:
+        yield
+    except (openai.AuthenticationError, openai.PermissionDeniedError) as exc:
+        raise LLMUnavailable(f"OpenAI 拒絕存取：{exc.__class__.__name__}") from exc
+    except (openai.APIConnectionError, openai.RateLimitError, openai.InternalServerError) as exc:
+        raise LLMUnavailable(f"OpenAI 暫時無法使用：{exc.__class__.__name__}") from exc
+    except openai.OpenAIError as exc:
+        raise LLMResponseError(f"OpenAI 請求失敗：{exc.__class__.__name__}") from exc
 
 
 def _find_refusal(response: Any) -> str | None:
