@@ -10,6 +10,10 @@ Changes from the v1 SQLite schema:
 
 Phase 2 adds `source_documents` (uploaded bills) and `extractions` (one LLM extraction
 run per upload: job status, model, prompt version, raw output and checked fields).
+
+Phase 3 adds `knowledge_documents` (source files of the RAG knowledge base) and
+`knowledge_chunks` (text passages with their page numbers and embedding vectors, searched
+with pgvector). See docs/phase3-plan.md.
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
     Boolean,
@@ -25,6 +30,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     LargeBinary,
     String,
@@ -201,3 +207,73 @@ class Extraction(Base):
 
     document: Mapped[SourceDocument] = relationship()
     activity_record: Mapped[ActivityRecord | None] = relationship()
+
+
+# Length of the vectors stored in knowledge_chunks.embedding. Fixed by the embedding model
+# (text-embedding-3-small); a model with another length needs a migration and a re-ingest.
+EMBEDDING_DIMENSIONS = 1536
+
+# pgvector on PostgreSQL; a JSON list on SQLite, so the schema and plain reads and writes
+# still work in local tests. Similarity search itself needs PostgreSQL.
+EmbeddingType = Vector(EMBEDDING_DIMENSIONS).with_variant(JSON(), "sqlite")
+
+
+class KnowledgeDocument(Base):
+    """One source file of the RAG knowledge base, as listed in data/knowledge/sources.json.
+
+    `sha256` pins the exact file that was ingested; `embedding_model` and
+    `chunking_version` record how, so a re-ingest can tell which documents are stale.
+    """
+
+    __tablename__ = "knowledge_documents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[str] = mapped_column(String(100), unique=True)
+    title: Mapped[str] = mapped_column(String(300))
+    publisher: Mapped[str] = mapped_column(String(100))
+    url: Mapped[str] = mapped_column(String(1000))
+    sha256: Mapped[str] = mapped_column(String(64))
+    language: Mapped[str] = mapped_column(String(10))
+    page_count: Mapped[int] = mapped_column(Integer)
+    embedding_model: Mapped[str] = mapped_column(String(100))
+    chunking_version: Mapped[str] = mapped_column(String(50))
+    ingested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    chunks: Mapped[list[KnowledgeChunk]] = relationship(
+        back_populates="document", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class KnowledgeChunk(Base):
+    """A passage of a knowledge document: the unit that is retrieved and cited.
+
+    Two page numbers are kept because they differ: `pdf_page_*` is the 1-based position
+    in the PDF (to open the file at the right place), `page_label_*` is what is printed
+    on the page (e.g. "2-3" in the inventory guideline) and is shown in citations.
+    """
+
+    __tablename__ = "knowledge_chunks"
+    __table_args__ = (
+        UniqueConstraint("document_id", "chunk_index"),
+        CheckConstraint("pdf_page_start >= 1 AND pdf_page_end >= pdf_page_start", name="page_range_valid"),
+        # Approximate nearest-neighbour index for cosine distance (the `<=>` operator).
+        Index(
+            "ix_knowledge_chunks_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("knowledge_documents.id", ondelete="CASCADE"), index=True)
+    chunk_index: Mapped[int] = mapped_column(Integer)  # order within the document
+    pdf_page_start: Mapped[int] = mapped_column(Integer)
+    pdf_page_end: Mapped[int] = mapped_column(Integer)
+    page_label_start: Mapped[str] = mapped_column(String(20))
+    page_label_end: Mapped[str] = mapped_column(String(20))
+    section_title: Mapped[str | None] = mapped_column(String(300))
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(EmbeddingType)
+
+    document: Mapped[KnowledgeDocument] = relationship(back_populates="chunks")

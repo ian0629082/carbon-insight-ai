@@ -9,3 +9,4 @@ psycopg[binary]>=3.2,<4
 openai>=1.66,<4
 pillow>=10,<13
 pypdfium2>=4.30,<6
+pgvector>=0.3,<1
