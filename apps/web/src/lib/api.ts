@@ -14,6 +14,8 @@ export type DeidentifyResponse = Schemas["DeidentifyResponse"];
 // The browser never talks to the API directly: Server Components and Server Actions
 // call it from the Next.js server, so the API URL stays internal and no CORS is needed.
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
+// Shared secret checked by the API (see apps/api/app/security.py). Server-only: no NEXT_PUBLIC_ prefix.
+const API_KEY = process.env.API_KEY;
 
 export class ApiError extends Error {
   constructor(
@@ -27,9 +29,11 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
+    const headers = new Headers(init?.headers);
+    if (API_KEY) headers.set("X-API-Key", API_KEY);
+    response = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init, headers });
   } catch {
-    throw new ApiError("無法連線到後端 API。請確認 API 已啟動（docker compose up）。", 503);
+    throw new ApiError("無法連線到後端 API。若是剛閒置一段時間，後端可能正在喚醒，請稍候 30 秒再試一次。", 503);
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null);

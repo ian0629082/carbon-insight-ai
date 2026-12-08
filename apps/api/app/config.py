@@ -11,8 +11,25 @@ load_dotenv()
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = Path(os.getenv("CARBON_DATA_DIR", REPO_ROOT / "data"))
 
+
+def _sqlalchemy_url(url: str) -> str:
+    """Hosted Postgres (Neon, Render, Heroku…) hands out postgres:// or postgresql:// URLs;
+    SQLAlchemy needs the driver named, so point those at psycopg 3."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url.removeprefix(prefix)
+    return url
+
+
 # SQLAlchemy URL. Production/dev use PostgreSQL; tests may point this at SQLite.
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://carbon:carbon@localhost:5432/carbon_insight")
+DATABASE_URL = _sqlalchemy_url(
+    os.getenv("DATABASE_URL", "postgresql+psycopg://carbon:carbon@localhost:5432/carbon_insight")
+)
+
+# Shared secret between the web server and the API. When set, every /api/v1 request
+# must send it in the X-API-Key header. The browser never calls the API directly
+# (Next.js Server Components / Server Actions do), so the key never reaches users.
+API_KEY = os.getenv("API_KEY") or None
 
 # Upload guard for the public demo: CSV files larger than this are rejected.
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", 2 * 1024 * 1024))

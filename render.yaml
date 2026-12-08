@@ -1,0 +1,23 @@
+# Render Blueprint for the API. The database is hosted on Neon and the web app on Vercel.
+# See docs/deploy.md.
+services:
+  - type: web
+    name: carbon-insight-api
+    runtime: docker
+    plan: free
+    region: singapore
+    # Deploy from the rebuild branch until it is merged into main.
+    branch: v2-rebuild
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Neon connection string, e.g. postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # Must match API_KEY in the Vercel project.
+      - key: API_KEY
+        sync: false
+      - key: MAX_UPLOAD_BYTES
+        value: "2097152"

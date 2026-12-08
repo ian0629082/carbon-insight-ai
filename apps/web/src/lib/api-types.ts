@@ -485,7 +485,9 @@ export interface operations {
     preview_calculation_api_v1_calculations_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -518,7 +520,9 @@ export interface operations {
     list_emission_factors_api_v1_emission_factors_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -533,12 +537,23 @@ export interface operations {
                     "application/json": components["schemas"]["EmissionFactor"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     list_imports_api_v1_imports_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -553,12 +568,23 @@ export interface operations {
                     "application/json": components["schemas"]["ImportBatchOut"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     create_import_api_v1_imports_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -591,7 +617,9 @@ export interface operations {
     list_companies_api_v1_companies_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -606,6 +634,15 @@ export interface operations {
                     "application/json": components["schemas"]["CompanyOut"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     company_emissions_api_v1_companies__company_id__emissions_get: {
@@ -616,7 +653,9 @@ export interface operations {
                 /** @description 只看這個據點的活動資料 */
                 site_id?: number | null;
             };
-            header?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
             path: {
                 company_id: number;
             };
@@ -647,7 +686,9 @@ export interface operations {
     deidentify_api_v1_deidentify_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };

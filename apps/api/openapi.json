@@ -14,15 +14,33 @@
         "summary": "Preview Calculation",
         "description": "Validate an activity-data CSV and calculate emissions **without saving anything**.\n\nUse `POST /api/v1/imports` to store the valid rows.",
         "operationId": "preview_calculation_api_v1_calculations_post",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_preview_calculation_api_v1_calculations_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -55,17 +73,45 @@
         ],
         "summary": "List Emission Factors",
         "operationId": "list_emission_factors_api_v1_emission_factors_get",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/EmissionFactor"
                   },
-                  "type": "array",
                   "title": "Response List Emission Factors Api V1 Emission Factors Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -74,29 +120,6 @@
       }
     },
     "/api/v1/imports": {
-      "get": {
-        "tags": [
-          "records"
-        ],
-        "summary": "List Imports",
-        "operationId": "list_imports_api_v1_imports_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ImportBatchOut"
-                  },
-                  "type": "array",
-                  "title": "Response List Imports Api V1 Imports Get"
-                }
-              }
-            }
-          }
-        }
-      },
       "post": {
         "tags": [
           "records"
@@ -104,15 +127,33 @@
         "summary": "Create Import",
         "description": "Validate a CSV and store its valid rows as one import batch.\n\nRows with validation errors are not stored. Rows whose `record_id` already exists\nfor the same company are skipped and listed in `duplicates`.",
         "operationId": "create_import_api_v1_imports_post",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_create_import_api_v1_imports_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -121,6 +162,57 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "records"
+        ],
+        "summary": "List Imports",
+        "operationId": "list_imports_api_v1_imports_get",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportBatchOut"
+                  },
+                  "title": "Response List Imports Api V1 Imports Get"
                 }
               }
             }
@@ -145,17 +237,45 @@
         ],
         "summary": "List Companies",
         "operationId": "list_companies_api_v1_companies_get",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/CompanyOut"
                   },
-                  "type": "array",
                   "title": "Response List Companies Api V1 Companies Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -216,6 +336,22 @@
               "title": "Site Id"
             },
             "description": "只看這個據點的活動資料"
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -250,15 +386,33 @@
         "summary": "Deidentify",
         "description": "Return a de-identified copy of an activity CSV. Nothing is stored.\n\nFree-text columns are removed unless listed in `retained_free_text`. The response\nlists the detected free-text columns and email/phone-like values found in them,\nso the client can ask the user before re-submitting with columns retained.",
         "operationId": "deidentify_api_v1_deidentify_post",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_deidentify_api_v1_deidentify_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
