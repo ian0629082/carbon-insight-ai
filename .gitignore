@@ -30,3 +30,5 @@ eval/.cache/
 
 # RAG knowledge-base originals (one is copyrighted; fetch with: python -m scripts.download_knowledge)
 data/knowledge/files/
+# Embedding cache for ingest and RAG evaluation (re-runs only pay for changed passages)
+data/knowledge/.cache/

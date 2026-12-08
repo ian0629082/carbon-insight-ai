@@ -10,6 +10,15 @@ python -m scripts.download_knowledge --pin    # 發布者更新檔案後，重�
 
 檢查碼不符代表發布者換了檔案：先重新匯入並重跑 RAG 評估，確認結果再執行 `--pin`。
 
+匯入向量資料庫（`role` 為 `knowledge` 的 PDF；問答集不匯入）：
+
+```bash
+python -m scripts.ingest_knowledge --preview out/   # 只切塊並輸出 JSONL，不呼叫模型、不寫資料庫
+python -m scripts.ingest_knowledge                  # 切塊、embedding、寫入 DATABASE_URL
+```
+
+2026-12-08 首次匯入：3 份文件共 403 段（係數公告 70、盤查指引 111、GHG Protocol 222），約 21 萬 tokens，`text-embedding-3-small` 費用約 0.004 美元。
+
 ## 文件清單（2026-12-08 下載）
 
 | id | 文件 | 發布者 | 用途 | 頁數 |
