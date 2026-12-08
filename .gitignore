@@ -21,3 +21,6 @@ data/carbon_insight.db
 .idea/
 .DS_Store
 Thumbs.db
+
+# Generated synthetic bills (reproducible: python -m eval.synthetic_bills)
+eval/synthetic_bills/output/

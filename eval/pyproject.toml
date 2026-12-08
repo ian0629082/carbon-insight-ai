@@ -1,0 +1,16 @@
+# Evaluation tooling (synthetic bills, extraction and RAG evaluation).
+# Run from the repository root:  python -m pytest eval   |   ruff check eval
+[tool.pytest.ini_options]
+pythonpath = [".."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["synthetic_bills/output"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["eval"]
