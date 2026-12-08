@@ -164,3 +164,8 @@ def test_shipped_recordings_are_valid_responses_and_cover_a_refusal():
             assert answer.result["citations"], f"no citation: {answer.question}"
     # The demo should show that the system says so when the documents do not answer.
     assert "not_found" in {a.status for a in recordings.answers}
+
+
+def test_the_api_image_ships_the_recordings():
+    dockerfile = (config.REPO_ROOT / "apps" / "api" / "Dockerfile").read_text(encoding="utf-8")
+    assert "COPY data/samples/qa/ /srv/data/samples/qa/" in dockerfile
