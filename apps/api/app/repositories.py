@@ -9,8 +9,27 @@ from sqlalchemy.orm import Session
 from app.models import ActivityRecord, ActivityRule, Company, Department, EmissionFactor, Site
 
 RULE_COLUMNS = ["activity_type", "scope", "category", "default_unit"]
-FACTOR_COLUMNS = ["factor_id", "activity_type", "unit", "factor_value", "factor_unit", "valid_year", "source", "version"]
-RECORD_COLUMNS = ["record_id", "date", "company", "site", "department", "activity_type", "quantity", "unit", "import_batch_id"]
+FACTOR_COLUMNS = [
+    "factor_id",
+    "activity_type",
+    "unit",
+    "factor_value",
+    "factor_unit",
+    "valid_year",
+    "source",
+    "version",
+]
+RECORD_COLUMNS = [
+    "record_id",
+    "date",
+    "company",
+    "site",
+    "department",
+    "activity_type",
+    "quantity",
+    "unit",
+    "import_batch_id",
+]
 
 
 def load_rules(db: Session) -> pd.DataFrame:
@@ -28,8 +47,15 @@ def load_factors(db: Session) -> pd.DataFrame:
 def load_records(db: Session, company_id: int) -> pd.DataFrame:
     stmt = (
         select(
-            ActivityRecord.record_id, ActivityRecord.activity_date, Company.name, Site.name, Department.name,
-            ActivityRecord.activity_type, ActivityRecord.quantity, ActivityRecord.unit, ActivityRecord.import_batch_id,
+            ActivityRecord.record_id,
+            ActivityRecord.activity_date,
+            Company.name,
+            Site.name,
+            Department.name,
+            ActivityRecord.activity_type,
+            ActivityRecord.quantity,
+            ActivityRecord.unit,
+            ActivityRecord.import_batch_id,
         )
         .join(Company, Company.id == ActivityRecord.company_id)
         .join(Site, Site.id == ActivityRecord.site_id)

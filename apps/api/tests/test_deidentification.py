@@ -6,22 +6,61 @@ from app.core.validator import validate_records
 
 
 def rules():
-    return pd.DataFrame([{"activity_type": "electricity", "scope": "Scope 2", "category": "energy", "default_unit": "kWh"}])
+    return pd.DataFrame(
+        [{"activity_type": "electricity", "scope": "Scope 2", "category": "energy", "default_unit": "kWh"}]
+    )
 
 
 def factors():
-    return pd.DataFrame([{
-        "factor_id": "EF-2025", "activity_type": "electricity", "unit": "kWh",
-        "factor_value": 0.5, "factor_unit": "kgCO2e/kWh", "valid_year": 2025,
-        "source": "test", "version": "v1",
-    }])
+    return pd.DataFrame(
+        [
+            {
+                "factor_id": "EF-2025",
+                "activity_type": "electricity",
+                "unit": "kWh",
+                "factor_value": 0.5,
+                "factor_unit": "kgCO2e/kWh",
+                "valid_year": 2025,
+                "source": "test",
+                "version": "v1",
+            }
+        ]
+    )
 
 
 def records():
-    return pd.DataFrame([
-        {"record_id": "internal-1", "date": "2025-01-15", "company": "Acme", "site": "Taipei", "department": "Ops", "activity_type": "electricity", "quantity": 100, "unit": "kWh", "contact_name": "Ada", "email": "ada@example.com", "invoice_number": "INV-001", "notes": "meter checked"},
-        {"record_id": "internal-2", "date": "2025-01-29", "company": "Acme", "site": "Taichung", "department": "Ops", "activity_type": "electricity", "quantity": 200, "unit": "kWh", "contact_name": "Ben", "email": "ben@example.com", "invoice_number": "INV-001", "notes": "meter checked"},
-    ])
+    return pd.DataFrame(
+        [
+            {
+                "record_id": "internal-1",
+                "date": "2025-01-15",
+                "company": "Acme",
+                "site": "Taipei",
+                "department": "Ops",
+                "activity_type": "electricity",
+                "quantity": 100,
+                "unit": "kWh",
+                "contact_name": "Ada",
+                "email": "ada@example.com",
+                "invoice_number": "INV-001",
+                "notes": "meter checked",
+            },
+            {
+                "record_id": "internal-2",
+                "date": "2025-01-29",
+                "company": "Acme",
+                "site": "Taichung",
+                "department": "Ops",
+                "activity_type": "electricity",
+                "quantity": 200,
+                "unit": "kWh",
+                "contact_name": "Ben",
+                "email": "ben@example.com",
+                "invoice_number": "INV-001",
+                "notes": "meter checked",
+            },
+        ]
+    )
 
 
 def test_deidentification_removes_pii_and_preserves_calculation():

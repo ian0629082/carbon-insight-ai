@@ -45,7 +45,7 @@ def test_rows_with_errors_are_not_stored():
 
 
 def test_file_level_error_creates_no_batch():
-    body = import_csv("record_id,quantity\nA1,1\n".encode()).json()
+    body = import_csv(b"record_id,quantity\nA1,1\n").json()
     assert body["file_error"] is True and body["batch"] is None
     assert client.get("/api/v1/imports").json() == []
 

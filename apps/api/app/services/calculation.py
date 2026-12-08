@@ -18,9 +18,23 @@ from app.core.data_quality import quality_metrics
 from app.core.validator import validate_records
 
 RESULT_COLUMNS = [
-    "record_id", "date", "company", "site", "department", "activity_type", "quantity", "unit",
-    "scope", "category", "factor_id", "factor_value", "factor_unit", "source", "version",
-    "emissions_tco2e", "import_batch_id",
+    "record_id",
+    "date",
+    "company",
+    "site",
+    "department",
+    "activity_type",
+    "quantity",
+    "unit",
+    "scope",
+    "category",
+    "factor_id",
+    "factor_value",
+    "factor_unit",
+    "source",
+    "version",
+    "emissions_tco2e",
+    "import_batch_id",
 ]
 
 
@@ -87,7 +101,8 @@ def summarize(records: pd.DataFrame, rules: pd.DataFrame, factors: pd.DataFrame)
     }
     summary.monthly = to_records(matched.groupby("month", as_index=False)["emissions_tco2e"].sum().sort_values("month"))
     summary.by_activity = to_records(
-        matched.groupby(["activity_type", "scope"], as_index=False)["emissions_tco2e"].sum()
+        matched.groupby(["activity_type", "scope"], as_index=False)["emissions_tco2e"]
+        .sum()
         .sort_values("emissions_tco2e", ascending=False)
     )
     return summary

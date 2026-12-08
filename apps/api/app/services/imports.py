@@ -47,7 +47,9 @@ def import_records(db: Session, validated: ValidatedRecords, filename: str) -> I
         company = _get_or_create(db, cache, Company, name=str(row["company"]).strip())
         record_id = str(row["record_id"]).strip()
         exists = db.scalar(
-            select(ActivityRecord.id).where(ActivityRecord.company_id == company.id, ActivityRecord.record_id == record_id)
+            select(ActivityRecord.id).where(
+                ActivityRecord.company_id == company.id, ActivityRecord.record_id == record_id
+            )
         )
         if exists or (company.id, record_id) in seen:
             duplicates.append(record_id)
@@ -68,17 +70,19 @@ def import_records(db: Session, validated: ValidatedRecords, filename: str) -> I
     for company, row in pending:
         site = _get_or_create(db, cache, Site, company_id=company.id, name=str(row["site"]).strip())
         department = _get_or_create(db, cache, Department, company_id=company.id, name=str(row["department"]).strip())
-        db.add(ActivityRecord(
-            record_id=str(row["record_id"]).strip(),
-            activity_date=pd.Timestamp(row["date"]).date(),
-            company_id=company.id,
-            site_id=site.id,
-            department_id=department.id,
-            activity_type=str(row["activity_type"]),
-            quantity=float(row["quantity"]),
-            unit=str(row["unit"]),
-            import_batch_id=batch.id,
-        ))
+        db.add(
+            ActivityRecord(
+                record_id=str(row["record_id"]).strip(),
+                activity_date=pd.Timestamp(row["date"]).date(),
+                company_id=company.id,
+                site_id=site.id,
+                department_id=department.id,
+                activity_type=str(row["activity_type"]),
+                quantity=float(row["quantity"]),
+                unit=str(row["unit"]),
+                import_batch_id=batch.id,
+            )
+        )
 
     db.commit()
     return ImportOutcome(batch, duplicates)

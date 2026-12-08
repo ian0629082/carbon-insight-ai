@@ -36,13 +36,14 @@ def test_invalid_rows_are_reported_and_excluded():
 
 
 def test_missing_columns_is_a_file_error():
-    body = upload("record_id,quantity\nA1,1\n".encode()).json()
+    body = upload(b"record_id,quantity\nA1,1\n").json()
     assert body["file_error"] is True
     assert body["kpis"] is None
 
 
 def test_utf8_bom_csv_from_excel_is_accepted():
-    content = "﻿".encode() + (DATA_DIR / "sample_valid.csv").read_bytes()
+    utf8_bom = b"\xef\xbb\xbf"
+    content = utf8_bom + (DATA_DIR / "sample_valid.csv").read_bytes()
     assert upload(content).json()["issues"] == []
 
 
