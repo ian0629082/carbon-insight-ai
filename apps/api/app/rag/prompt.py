@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-REWRITE_PROMPT_VERSION = "qa-rewrite/v1"
+REWRITE_PROMPT_VERSION = "qa-rewrite/v2"
 ANSWER_PROMPT_VERSION = "qa-answer/v1"
 PROMPT_VERSION = f"{REWRITE_PROMPT_VERSION}+{ANSWER_PROMPT_VERSION}"
 
@@ -28,7 +28,9 @@ REWRITE_INSTRUCTIONS = """\
    冷媒 → 逸散排放源；電費、用電 → 外購電力。
 2. 一句英文查詢，使用 GHG Protocol 的用語。
 3. 若問題包含兩個以上的子問題，可再加一句查詢涵蓋另一個子問題；否則不要加。
-保留問題中的燃料、設備、年份、數字等具體名詞。"""
+保留問題中的燃料、設備、年份、數字等具體名詞。
+查詢只寫問題的內容，不要寫出文件或機關名稱（例如「盤查作業指引」「環境部」「GHG Protocol」）：
+每段知識庫文字都帶有文件標題，查詢寫了文件名稱，找到的會是目錄、前言這類泛用段落。"""
 
 REWRITE_SCHEMA: dict[str, Any] = {
     "type": "object",

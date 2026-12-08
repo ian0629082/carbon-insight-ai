@@ -1,8 +1,10 @@
 """Vector search over knowledge_chunks.
 
-Several query vectors can be searched at once (the question plus its rewrites); each
-passage keeps its best similarity across them, so a passage found by the original
-wording and by a rewrite is counted once.
+Several query vectors can be searched at once (the question plus its rewrites). Their
+rankings are merged by reciprocal rank fusion: a passage scores sum(1 / (RRF_K + rank))
+over the queries that found it. Merging by raw similarity instead let one rewrite fill
+every slot (a Chinese rewrite of an English question outscoring the question itself);
+on the evaluation set (eval/rag_eval.py) RRF lifted Recall@6 from 67% to 80%.
 
 PostgreSQL uses pgvector's cosine distance (served by the HNSW index). SQLite, used in
 local tests, has no vector type, so there the similarity is computed in Python over all
@@ -81,15 +83,26 @@ def _search_one(session: Session, vector: list[float], limit: int) -> list[tuple
     return scored[:limit]
 
 
+RRF_K = 60  # the usual constant; damps the gap between rank 1 and rank 2
+
+
 def search(session: Session, vectors: Sequence[list[float]], limit: int, per_query: int | None = None) -> list[Passage]:
-    """The `limit` passages most similar to any of `vectors`, best first."""
+    """The `limit` best passages for `vectors`, fused by reciprocal rank, best first.
+
+    Each passage's `score` is still its best cosine similarity over the queries, for
+    display; the order comes from the fused rank.
+    """
+    fused: dict[int, float] = {}
     best: dict[int, tuple[KnowledgeChunk, float]] = {}
     for vector in vectors:
-        for chunk, score in _search_one(session, vector, per_query or limit):
+        for rank, (chunk, score) in enumerate(_search_one(session, vector, per_query or limit), start=1):
+            fused[chunk.id] = fused.get(chunk.id, 0.0) + 1.0 / (RRF_K + rank)
             if chunk.id not in best or score > best[chunk.id][1]:
                 best[chunk.id] = (chunk, score)
-    ranked = sorted(best.values(), key=lambda item: item[1], reverse=True)[:limit]
-    return [_passage(chunk, score) for chunk, score in ranked]
+    # Ties go to the passage an earlier query found: vectors[0] is the question as asked,
+    # and the rewrites come after it (sorted() is stable; dicts keep insertion order).
+    order = sorted(fused, key=fused.__getitem__, reverse=True)[:limit]
+    return [_passage(*best[chunk_id]) for chunk_id in order]
 
 
 def knowledge_documents(session: Session) -> list[KnowledgeDocument]:

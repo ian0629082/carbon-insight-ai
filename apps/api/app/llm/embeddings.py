@@ -14,6 +14,7 @@ import hashlib
 import math
 import sqlite3
 import struct
+import threading
 import time
 from collections import OrderedDict
 from collections.abc import Sequence
@@ -162,6 +163,9 @@ class CachedEmbeddingClient:
     With `path`, the cache is a SQLite file and survives between runs (ingest and
     evaluation scripts). Without it, an in-memory LRU of `max_entries` vectors is used,
     which suits the API: repeated demo questions skip the provider call.
+
+    Safe to share between threads (API request workers, parallel evaluation): cache
+    reads and writes take a lock; the provider call itself runs outside it.
     """
 
     def __init__(self, inner: EmbeddingClient, path: Path | None = None, *, max_entries: int = 1000):
@@ -172,9 +176,10 @@ class CachedEmbeddingClient:
         self.max_entries = max_entries
         self._memory: OrderedDict[str, list[float]] = OrderedDict()
         self._db: sqlite3.Connection | None = None
+        self._lock = threading.Lock()
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
-            self._db = sqlite3.connect(path)
+            self._db = sqlite3.connect(path, check_same_thread=False)
             self._db.execute("CREATE TABLE IF NOT EXISTS embeddings (key TEXT PRIMARY KEY, vector BLOB NOT NULL)")
 
     def key(self, text: str) -> str:
@@ -182,6 +187,10 @@ class CachedEmbeddingClient:
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     def _get(self, key: str) -> list[float] | None:
+        with self._lock:
+            return self._get_locked(key)
+
+    def _get_locked(self, key: str) -> list[float] | None:
         if self._db is None:
             vector = self._memory.get(key)
             if vector is not None:
@@ -194,6 +203,10 @@ class CachedEmbeddingClient:
         return list(struct.unpack(f"<{len(blob) // 4}f", blob))
 
     def _put(self, items: dict[str, list[float]]) -> None:
+        with self._lock:
+            self._put_locked(items)
+
+    def _put_locked(self, items: dict[str, list[float]]) -> None:
         if self._db is None:
             for key, vector in items.items():
                 self._memory[key] = vector
@@ -228,6 +241,7 @@ class CachedEmbeddingClient:
         )
 
     def close(self) -> None:
-        if self._db is not None:
-            self._db.close()
-            self._db = None
+        with self._lock:
+            if self._db is not None:
+                self._db.close()
+                self._db = None

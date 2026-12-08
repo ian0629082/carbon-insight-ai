@@ -1,6 +1,7 @@
 """Embedding clients: no test here touches the network."""
 
 import math
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 import httpx
@@ -185,6 +186,16 @@ def test_file_cache_survives_a_new_client(tmp_path):
     assert second_inner.calls == []
     assert response.cached == 1
     assert response.vectors[0] == pytest.approx(vector, abs=1e-6)  # stored as float32
+
+
+def test_file_cache_can_be_shared_between_threads(tmp_path):
+    client = CachedEmbeddingClient(FakeEmbeddingClient(DIMS), tmp_path / "embeddings.sqlite3")
+    texts = [f"段落 {i % 10}" for i in range(40)]  # repeats, so threads read what others wrote
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        vectors = list(pool.map(lambda text: client.embed([text]).vectors[0], texts))
+    client.close()
+    assert all(len(v) == DIMS for v in vectors)
+    assert vectors[0] == pytest.approx(vectors[10], abs=1e-6)
 
 
 def test_cache_keys_depend_on_the_model():

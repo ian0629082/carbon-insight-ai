@@ -66,6 +66,7 @@ class QAResult:
     queries: list[str]
     verification: Verification
     calls: list[StructuredResponse] = field(default_factory=list)
+    passages: list[Passage] = field(default_factory=list)  # what the answer model saw, best first
 
     @property
     def input_tokens(self) -> int:
@@ -206,6 +207,7 @@ def answer_question(
         queries=queries,
         verification=check,
         calls=calls,
+        passages=passages,
     )
 
 
