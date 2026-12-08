@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel
@@ -61,3 +62,57 @@ class EmissionFactor(BaseModel):
     valid_year: int
     source: str
     version: str
+
+
+class ImportBatchOut(BaseModel):
+    model_config = {"from_attributes": True}
+
+    id: int
+    filename: str
+    source_rows: int
+    imported_rows: int
+    invalid_rows: int
+    duplicate_rows: int
+    created_at: datetime
+
+
+class ImportResponse(BaseModel):
+    batch: ImportBatchOut | None
+    duplicates: list[str]
+    quality: QualityMetrics
+    issues: list[ValidationIssue]
+    file_error: bool
+
+
+class CompanyOut(BaseModel):
+    model_config = {"from_attributes": True}
+
+    id: int
+    name: str
+    record_count: int
+
+
+class YearlyEmission(BaseModel):
+    year: int
+    emissions_tco2e: float
+    change_tco2e: float | None
+    change_percent: float | None
+
+
+class MonthlyAnomaly(BaseModel):
+    month: str
+    emissions_tco2e: float
+    z_score: float | None
+    is_anomaly: bool
+    reason: str
+
+
+class CompanyEmissionsResponse(BaseModel):
+    company: CompanyOut
+    kpis: Kpis | None
+    monthly: list[MonthlyEmission]
+    by_activity: list[ActivityEmission]
+    yearly: list[YearlyEmission]
+    anomalies: list[MonthlyAnomaly]
+    unmatched: list[dict[str, Any]]
+    results: list[dict[str, Any]]
