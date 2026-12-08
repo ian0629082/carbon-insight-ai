@@ -145,6 +145,8 @@ cd apps/web; npm run typecheck; npm run lint
 - [ADR-002 選擇 FastAPI＋Next.js](docs/adr/002-fastapi-nextjs.md)
 - [ADR-003 改用 PostgreSQL，以 pgvector 取代獨立向量資料庫](docs/adr/003-postgresql-pgvector.md)
 - [ADR-004 不做註冊登入與多租戶](docs/adr/004-no-auth-multitenancy.md)
+- [ADR-005 單據抽取採用 Structured Outputs＋信心分數＋人工確認](docs/adr/005-structured-extraction-review.md)
+- [ADR-006 `LLMClient` 抽象層與 demo 快取、次數限制](docs/adr/006-llm-client-demo-cost.md)
 
 ## 限制
 
@@ -156,7 +158,7 @@ cd apps/web; npm run typecheck; npm run lint
 ## 路線圖
 
 - [x] **第 1 階段**：全端重構並部署上線
-- [ ] **第 2 階段**：以 LLM 從帳單 PDF／照片抽取活動資料，附信心分數、人工確認與準確率評估
+- [x] **第 2 階段**：以 LLM 從帳單 PDF／照片抽取活動資料，附信心分數、人工確認與準確率評估
 - [ ] **第 3 階段**：RAG 係數建議與法規問答，附引用與檢索評估
 - [ ] **第 4 階段**：demo 影片與文件打磨
 
