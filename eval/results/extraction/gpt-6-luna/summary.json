@@ -1,0 +1,236 @@
+{
+  "generated_at": "2026-12-08T10:36:25+00:00",
+  "requested_model": "gpt-6-luna",
+  "models": [
+    "gpt-6-luna"
+  ],
+  "prompt_version": "bill-extraction/v1",
+  "bills": 50,
+  "errors": [],
+  "document_type_accuracy": 1.0,
+  "field_accuracy": 0.9673,
+  "bills_all_fields_correct": 0.74,
+  "bills_calculation_fields_correct": 1.0,
+  "outcomes": {
+    "accepted": 531,
+    "false_alarm": 1,
+    "caught": 5,
+    "silent_error": 13
+  },
+  "catch_rate": 0.2778,
+  "review_rate": 0.0109,
+  "auto_accepted_bills": 45,
+  "auto_accepted_bills_all_correct": 37,
+  "per_field": {
+    "activity_type": {
+      "accuracy": 1.0,
+      "accepted": 50,
+      "false_alarm": 0,
+      "caught": 0,
+      "silent_error": 0,
+      "catch_rate": null
+    },
+    "quantity": {
+      "accuracy": 1.0,
+      "accepted": 50,
+      "false_alarm": 0,
+      "caught": 0,
+      "silent_error": 0,
+      "catch_rate": null
+    },
+    "unit": {
+      "accuracy": 1.0,
+      "accepted": 50,
+      "false_alarm": 0,
+      "caught": 0,
+      "silent_error": 0,
+      "catch_rate": null
+    },
+    "period_start": {
+      "accuracy": 1.0,
+      "accepted": 50,
+      "false_alarm": 0,
+      "caught": 0,
+      "silent_error": 0,
+      "catch_rate": null
+    },
+    "period_end": {
+      "accuracy": 1.0,
+      "accepted": 50,
+      "false_alarm": 0,
+      "caught": 0,
+      "silent_error": 0,
+      "catch_rate": null
+    },
+    "issue_date": {
+      "accuracy": 1.0,
+      "accepted": 50,
+      "false_alarm": 0,
+      "caught": 0,
+      "silent_error": 0,
+      "catch_rate": null
+    },
+    "total_amount": {
+      "accuracy": 1.0,
+      "accepted": 50,
+      "false_alarm": 0,
+      "caught": 0,
+      "silent_error": 0,
+      "catch_rate": null
+    },
+    "document_number": {
+      "accuracy": 0.98,
+      "accepted": 49,
+      "false_alarm": 0,
+      "caught": 0,
+      "silent_error": 1,
+      "catch_rate": 0.0
+    },
+    "vendor_name": {
+      "accuracy": 0.94,
+      "accepted": 47,
+      "false_alarm": 0,
+      "caught": 0,
+      "silent_error": 3,
+      "catch_rate": 0.0
+    },
+    "customer_name": {
+      "accuracy": 0.88,
+      "accepted": 44,
+      "false_alarm": 0,
+      "caught": 2,
+      "silent_error": 4,
+      "catch_rate": 0.3333
+    },
+    "site_address": {
+      "accuracy": 0.84,
+      "accepted": 41,
+      "false_alarm": 1,
+      "caught": 3,
+      "silent_error": 5,
+      "catch_rate": 0.375
+    }
+  },
+  "by_perturbation": {
+    "blur": {
+      "bills": 17,
+      "field_accuracy": 0.9358,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 7
+    },
+    "handwriting": {
+      "bills": 17,
+      "field_accuracy": 0.9786,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 3
+    },
+    "jpeg_artifacts": {
+      "bills": 8,
+      "field_accuracy": 0.9318,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 3
+    },
+    "none": {
+      "bills": 2,
+      "field_accuracy": 0.9545,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 1
+    },
+    "roc_date": {
+      "bills": 20,
+      "field_accuracy": 0.9455,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 8
+    },
+    "rotation": {
+      "bills": 16,
+      "field_accuracy": 0.9659,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 4
+    },
+    "unit_alias": {
+      "bills": 34,
+      "field_accuracy": 0.9706,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 7
+    }
+  },
+  "by_layout": {
+    "electricity/compact": {
+      "bills": 8,
+      "field_accuracy": 0.9659,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 2
+    },
+    "electricity/standard": {
+      "bills": 9,
+      "field_accuracy": 0.9697,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 3
+    },
+    "fuel/receipt": {
+      "bills": 8,
+      "field_accuracy": 0.9773,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 2
+    },
+    "fuel/statement": {
+      "bills": 8,
+      "field_accuracy": 0.9432,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 2
+    },
+    "gas/compact": {
+      "bills": 8,
+      "field_accuracy": 0.9659,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 2
+    },
+    "gas/standard": {
+      "bills": 9,
+      "field_accuracy": 0.9798,
+      "calculation_fields_correct": 1.0,
+      "silent_errors": 2
+    }
+  },
+  "calibration": [
+    {
+      "range": "0.00–0.50",
+      "fields": 2,
+      "accuracy": 0.0
+    },
+    {
+      "range": "0.50–0.80",
+      "fields": 4,
+      "accuracy": 0.25
+    },
+    {
+      "range": "0.80–0.90",
+      "fields": 3,
+      "accuracy": 0.3333
+    },
+    {
+      "range": "0.90–0.95",
+      "fields": 9,
+      "accuracy": 0.6667
+    },
+    {
+      "range": "0.95–1.00",
+      "fields": 532,
+      "accuracy": 0.985
+    }
+  ],
+  "usage": {
+    "input_tokens": 209163,
+    "output_tokens": 46818,
+    "price_per_million": [
+      0.1,
+      0.5
+    ],
+    "estimated_cost_usd": 0.0443,
+    "cost_per_bill_usd": 0.00089,
+    "latency_ms_p50": 6398,
+    "latency_ms_p95": 10744,
+    "cached_answers": 50
+  }
+}

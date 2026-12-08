@@ -27,6 +27,7 @@ Carbon Insight 的做法：
 | 匯入紀錄 | 每個批次的原始筆數、匯入筆數、驗證錯誤與重複略過筆數 |
 | 排放係數 | 目前使用的係數、適用年度與出處 |
 | 去識別匯出 | 移除個資欄位、代碼化組織資訊、日期泛化、帳單號碼加鹽雜湊，可選擇保留自由文字欄位 |
+| 單據抽取 | 上傳帳單 PDF／照片 → LLM 抽取用量、期間、金額等欄位並附信心分數 → 對照原始單據逐欄確認修正 → 寫入活動資料 |
 
 ## 架構
 
@@ -53,6 +54,32 @@ Company ─┬─ Site ── Department
          └─ ActivityRecord ──▶ ImportBatch（來源檔案）
 EmissionFactor（activity_type + unit + valid_year 唯一）
 ActivityRule（活動類型 → Scope、預設單位）
+```
+
+## 單據抽取評估
+
+用 50 張合成帳單（電費、瓦斯、加油單據各兩種版面，含旋轉、模糊、手寫備註、JPEG 雜訊、民國日期、「度」等單位別名）跑完整抽取流程，逐欄和標準答案比對。完整報告：[eval/results/extraction/gpt-6-luna/report.md](eval/results/extraction/gpt-6-luna/report.md)。
+
+| 指標（gpt-6-luna，prompt `bill-extraction/v1`） | 結果 |
+|---|---|
+| 算排放量需要的欄位全對（活動類型、用量、單位、計費迄日） | **50／50 張** |
+| 總金額、計費期間、出帳日 | 50／50 張全對 |
+| 全部 11 個欄位的準確率 | 96.7% |
+| 讀錯但沒被標成需要確認的欄位 | 13 個，全部是名稱、地址、單據號碼 |
+| 費用／延遲 | 每張約 US$0.0009；p50 約 6.4 秒 |
+
+觀察：
+
+- **數字靠對帳把關，文字欄位目前沒有。** 用量、金額這類數字可以用明細加總、度數相減互相驗證；客戶名稱、地址在單據上只出現一次，沒有東西可以對照。
+- **模型會把少見的字「修正」成常見詞**，例如「公用事業」讀成「公用專業」、「三段」讀成「二段」，而且自評信心常在 0.95 以上。所以抽取流程不直接採信模型的信心分數，而是用規則檢查往下修。
+- 這是合成資料的結果：版面、字型與干擾由產生器做出，不代表真實帳單的表現。
+
+```powershell
+python -m eval.synthetic_bills --count 50 --seed 42   # 產生合成帳單（輸出不提交）
+```
+
+```powershell
+python -m eval.extraction_eval                         # 使用 apps/api/.env 的 OPENAI_MODEL；回答會快取，重跑不再計費
 ```
 
 ## 本機開發
@@ -105,6 +132,7 @@ cd apps/web; npm run typecheck; npm run lint
 
 - **API**：ruff、Alembic 升級／降級與 schema 漂移檢查、在 PostgreSQL 上跑 pytest、OpenAPI 文件漂移檢查
 - **Web**：前端型別與 OpenAPI 一致性、型別檢查、lint、build
+- **Eval**：合成帳單產生器與評估腳本的測試（以假模型執行，不呼叫 OpenAI）
 - **Images**：建置 API 與 Web 的 Docker 映像檔
 
 通過後由 Vercel 與 Render 自動部署。部署細節見 [docs/deploy.md](docs/deploy.md)。

@@ -24,3 +24,6 @@ Thumbs.db
 
 # Generated synthetic bills (reproducible: python -m eval.synthetic_bills)
 eval/synthetic_bills/output/
+
+# Cached model answers for the extraction evaluation (re-runs cost nothing)
+eval/.cache/
