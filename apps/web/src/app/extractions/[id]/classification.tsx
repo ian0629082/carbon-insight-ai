@@ -1,10 +1,8 @@
+import { pageHref, sourceLabel } from "@/components/citation-list";
 import { ApiError, api, type Classification } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
 
-const RULE_STATUS: Record<
-  Classification["rule_status"],
-  { text: string; tone: string } | null
-> = {
+const RULE_STATUS: Record<Classification["rule_status"], { text: string; tone: string } | null> = {
   matches: { text: "與系統目前的分類一致。", tone: "text-ok" },
   alternative: {
     text: "系統目前的分類是另一種用途下的分類，請依實際用途確認。",
@@ -15,11 +13,7 @@ const RULE_STATUS: Record<
 };
 
 /** Suggested scope and category, quoted from the knowledge base. Calls the model only for a new kind of bill. */
-export async function ClassificationSuggestion({
-  extractionId,
-}: {
-  extractionId: number;
-}) {
+export async function ClassificationSuggestion({ extractionId }: { extractionId: number }) {
   let suggestion: Classification;
   try {
     suggestion = await api.classification(extractionId);
@@ -47,20 +41,10 @@ export async function ClassificationSuggestion({
         <div className="space-y-3 rounded-md border border-rule bg-sheet px-5 py-4">
           <p className="text-lg font-semibold">
             {suggestion.scope ?? "範疇未定"}
-            {suggestion.category && (
-              <span className="ml-2 font-medium">{suggestion.category}</span>
-            )}
+            {suggestion.category && <span className="ml-2 font-medium">{suggestion.category}</span>}
           </p>
-          {suggestion.status === "partial" && (
-            <p className="text-sm text-warn">
-              知識庫只有部分依據，以下判斷不完整。
-            </p>
-          )}
-          {suggestion.depends_on_use && (
-            <p className="text-sm text-warn">
-              分類取決於實際用途，單據本身無法確定。
-            </p>
-          )}
+          {suggestion.status === "partial" && <p className="text-sm text-warn">知識庫只有部分依據，以下判斷不完整。</p>}
+          {suggestion.depends_on_use && <p className="text-sm text-warn">分類取決於實際用途，單據本身無法確定。</p>}
           <p className="text-sm leading-relaxed">{suggestion.explanation}</p>
           {suggestion.alternatives.length > 0 && (
             <div className="text-sm">
@@ -82,18 +66,15 @@ export async function ClassificationSuggestion({
               {suggestion.citations.map((c) => (
                 <li key={c.marker} className="space-y-0.5">
                   <p>
-                    <span className="num mr-1 text-ink-soft">[{c.marker}]</span>
-                    「{c.quote}」
+                    <span className="num mr-1 text-ink-soft">[{c.marker}]</span>「{c.quote}」
                   </p>
                   <a
-                    href={`${c.url}#page=${c.pdf_page_start}`}
+                    href={pageHref(c)}
                     target="_blank"
                     rel="noreferrer"
                     className="text-ink-soft underline underline-offset-4"
                   >
-                    {c.document_title}
-                    {c.section_title && `・${c.section_title}`}，第{" "}
-                    {c.page_label} 頁
+                    {sourceLabel(c)}
                   </a>
                 </li>
               ))}
@@ -108,24 +89,17 @@ export async function ClassificationSuggestion({
           {suggestion.current_rule
             ? `${suggestion.current_rule.scope} ${suggestion.current_rule.category}`
             : "尚未設定"}
-          {ruleStatus && (
-            <span className={`ml-2 ${ruleStatus.tone}`}>{ruleStatus.text}</span>
-          )}
+          {ruleStatus && <span className={`ml-2 ${ruleStatus.tone}`}>{ruleStatus.text}</span>}
         </dd>
         <dt className="text-ink-soft">計算使用的係數</dt>
         <dd className="num">
           {suggestion.current_factor ? (
             <>
-              {formatNumber(suggestion.current_factor.factor_value)}{" "}
-              {suggestion.current_factor.factor_unit}（
+              {formatNumber(suggestion.current_factor.factor_value)} {suggestion.current_factor.factor_unit}（
               {suggestion.current_factor.valid_year} 年
-              {!suggestion.current_factor.is_demo &&
-                `，${suggestion.current_factor.source}`}
-              ）
+              {!suggestion.current_factor.is_demo && `，${suggestion.current_factor.source}`}）
               {suggestion.current_factor.is_demo && (
-                <span className="ml-2 rounded bg-warn-bg px-1.5 py-0.5 text-warn">
-                  示範係數，非正式公告值
-                </span>
+                <span className="ml-2 rounded bg-warn-bg px-1.5 py-0.5 text-warn">示範係數，非正式公告值</span>
               )}
             </>
           ) : (
@@ -134,9 +108,7 @@ export async function ClassificationSuggestion({
         </dd>
       </dl>
       <p className="text-xs text-ink-soft">
-        {suggestion.origin === "reused"
-          ? "沿用同類單據先前的建議"
-          : "由 AI 依知識庫產生"}
+        {suggestion.origin === "reused" ? "沿用同類單據先前的建議" : "由 AI 依知識庫產生"}
         ，僅供參考；寫入的分類仍以系統規則為準。
       </p>
     </Frame>

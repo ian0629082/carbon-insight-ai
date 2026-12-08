@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 const NAV = [
   { href: "/", label: "匯入資料" },
   { href: "/extractions", label: "單據抽取" },
+  { href: "/qa", label: "法規問答" },
   { href: "/companies", label: "排放儀表板" },
   { href: "/imports", label: "匯入紀錄" },
   { href: "/factors", label: "排放係數" },

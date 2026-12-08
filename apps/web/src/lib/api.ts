@@ -16,6 +16,8 @@ export type ExtractionConfirm = Schemas["ExtractionConfirm"];
 export type ExtractionSample = Schemas["ExtractionSample"];
 export type ExtractionQuota = Schemas["ExtractionQuota"];
 export type Classification = Schemas["ClassificationOut"];
+export type QAResponse = Schemas["QAResponse"];
+export type QAScope = Schemas["QAScope"];
 
 // The browser never talks to the API directly: Server Components and Server Actions
 // call it from the Next.js server, so the API URL stays internal and no CORS is needed.
@@ -80,6 +82,13 @@ export const api = {
     request<ExtractionDetail>(`/api/v1/extractions/${id}/confirm`, {
       method: "POST",
       body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" },
+    }),
+  qaScope: () => request<QAScope>("/api/v1/qa/scope"),
+  ask: (question: string) =>
+    request<QAResponse>("/api/v1/qa", {
+      method: "POST",
+      body: JSON.stringify({ question }),
       headers: { "Content-Type": "application/json" },
     }),
   /** Raw response, streamed to the browser by the document route handler. */
