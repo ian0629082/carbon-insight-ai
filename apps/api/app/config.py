@@ -36,3 +36,11 @@ MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", 2 * 1024 * 1024))
 
 # Comma-separated list of frontend origins allowed to call the API.
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
+
+# LLM (phase 2: bill extraction). "openai" calls the API; "fake" needs no key and is
+# meant for local development without a key. OPENAI_MODEL has no default on purpose:
+# model ids change, and the chosen one is recorded with every extraction.
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai").strip().lower()
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY") or None
+OPENAI_MODEL = os.getenv("OPENAI_MODEL") or None
+LLM_TIMEOUT_SECONDS = float(os.getenv("LLM_TIMEOUT_SECONDS", 60))
