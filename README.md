@@ -1,142 +1,138 @@
-# Carbon Insight AI
+# Carbon Insight
 
-以 Streamlit 建置的碳排管理本機工具，支援活動資料驗證、Scope 1／Scope 2 初步計算、排放趨勢分析、報表匯出與去識別 CSV 準備。
-🚀 **Live Demo** : https://carbon-insight-ai.streamlit.app/
+把企業的用電、燃料等活動資料，轉成**每個數字都能追溯來源**的溫室氣體排放量（Scope 1／Scope 2）。
 
-> **Demo 僅供展示，請勿上傳真實敏感企業資料。**
+**線上展示**：<https://carbon-insight-phi.vercel.app>　｜　**API 文件**：<https://carbon-insight-api.onrender.com/docs>
 
-> 本專案的排放係數與計算結果僅供展示、學習與初步分析，不代表正式盤查、查驗或申報結果。正式用途請依適用年度與主管機關公告的係數、組織邊界及盤查規範辦理。
+> 後端使用 Render 免費方案，閒置後第一次開啟需要約 1 分鐘喚醒。
+> 排放係數為示範數值，計算結果不代表正式盤查、查驗或申報結果；請勿上傳真實企業資料。
+
+## 解決什麼問題
+
+碳盤查最常被質疑的不是「算出多少」，而是「這個數字怎麼來的」。一筆排放量背後有活動數據、單位、適用年度的係數、係數出處和原始檔案，任何一環對不上，就無法通過查證。
+
+Carbon Insight 的做法：
+
+- **先檢查再寫入**：逐列檢查必填欄位、日期、數量、單位與重複編號，錯誤列會被排除並說明原因，試算確認後才寫入資料庫。
+- **全程可追溯**：每筆排放量都能展開成「活動量 × 係數 = 排放量」，並列出係數代碼、出處與來源匯入批次。
+- **係數不重複**：同一組「活動類型＋單位＋年度」只允許一個係數，由資料庫唯一限制保證，避免重複計算。
+- **去識別匯出**：把含姓名、電話、帳單號碼的資料轉成可交給外部顧問的 CSV，並驗證去識別前後排放總量一致。
 
 ## 功能
 
-- 上傳活動資料 CSV，檢查必填欄位、日期、數量、單位、活動類型與重複 `record_id`。
-- 使用年度排放係數計算 Scope 1／Scope 2 排放量。
-- 顯示 KPI、每月趨勢、活動類型占比、年度比較與異常偵測。
-- 於本機 SQLite 保存一般碳排管理資料、排放係數與減量目標。
-- 匯出計算結果 CSV 與 HTML 報告。
-- 去識別匯出：將可識別活動資料轉換為可對外測試或作品驗證的 CSV。
+| 頁面 | 內容 |
+|---|---|
+| 匯入資料 | 上傳 CSV → 檢查並試算 → 寫入資料庫；每次上傳是一個批次 |
+| 排放儀表板 | 依年度、據點篩選；KPI、Scope 占比、每月堆疊圖（可切換表格檢視）、排放來源趨勢線、異常月份（z-score）、年度比較、逐筆計算來源 |
+| 匯入紀錄 | 每個批次的原始筆數、匯入筆數、驗證錯誤與重複略過筆數 |
+| 排放係數 | 目前使用的係數、適用年度與出處 |
+| 去識別匯出 | 移除個資欄位、代碼化組織資訊、日期泛化、帳單號碼加鹽雜湊，可選擇保留自由文字欄位 |
 
-## 快速開始（本機）
-
-需要 Python 3.10 以上版本。
-
-```powershell
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd AI碳排管理系統
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-streamlit run app.py
-```
-
-瀏覽器開啟後即可使用。若不使用 OpenAI API，保留 `.env` 中的 `AI_MODE=demo` 即可。
-
-## CSV 格式
-
-一般碳排管理頁面需要下列欄位：
-
-```csv
-record_id,date,company,site,department,activity_type,quantity,unit
-```
-
-- `date`：可解析的日期，例如 `2025-01-05`
-- `quantity`：大於 0 的數值
-- `activity_type`：必須存在於 `data/activity_rules.csv`
-- `unit`：必須符合該活動類型的預設單位
-
-可使用下列測試檔案：
-
-- `data/sample_valid.csv`：基本有效資料。
-- `data/sample_with_errors.csv`：基本錯誤資料。
-- `data/manual_test_with_errors.csv`：含重複 ID、無效日期、錯誤單位、未知類型與負數數量。
-- `data/manual_test_deidentification.csv`：包含姓名、Email、電話、地址、帳單與自由文字，供去識別流程測試。
-
-## 去識別 CSV 匯出
-
-從側欄選擇「去識別匯出」並上傳原始活動 CSV。此頁會：
-
-- 自動移除姓名、電話、Email、地址等明顯敏感欄位。
-- 將公司、據點、部門分別改為 `ORG-001`、`SITE-001`、`DEPT-001` 類型代碼。
-- 將 `record_id` 改為新的 `REC-000001` 流水號。
-- 將日期固定泛化為 `YYYY-MM`。
-- 將帳單或發票欄位以「每次匯出新產生的隨機 salt」做 SHA-256 雜湊；salt 不保存、不匯出，僅能在同一份匯出資料內查重。
-- 預設移除自由文字欄位；使用者可逐欄選擇保留，系統會提示疑似 Email 或電話內容。
-- 產出 `deidentified_activity_data.csv` 與 `deidentification_report.csv`，並比較原始與去識別資料的碳排總量。
-
-### 資料保護限制
-
-「原始 CSV 僅在記憶體處理、不寫入 SQLite」只適用於使用者在自己的電腦本機執行本專案。
-
-若部署到 Streamlit Community Cloud 或其他雲端平台，CSV 會先傳送至雲端伺服器處理；不可宣稱雲端版本不接觸原始資料。請勿將真實敏感企業資料上傳至公開展示站，建議僅使用去識別後或示範資料。
-
-另外，對外匯出的去識別 CSV 不保留公司／據點／部門及原始 `record_id` 的對照。若企業需要後續回查，請在內部流程中另行安全保存對照資訊，且絕不可與對外 CSV 一同分享。
-
-## 部署到 GitHub 與 Streamlit Community Cloud
-
-### 1. 推送到 GitHub
-
-提交前請確認 `.gitignore` 已排除：
-
-- `.env` 與 `.streamlit/secrets.toml`
-- `data/carbon_insight.db`
-- `.venv/`、快取與 IDE 設定
-
-請不要提交 OpenAI API Key、真實企業 CSV、或任何私有去識別對照表。
-
-```powershell
-git init
-git add .
-git commit -m "Deploy Carbon Insight AI"
-git branch -M main
-git remote add origin <YOUR_GITHUB_REPOSITORY_URL>
-git push -u origin main
-```
-
-### 2. 建立 Streamlit Community Cloud App
-
-1. 登入 [Streamlit Community Cloud](https://share.streamlit.io/)。
-2. 選擇 **Create app**，再選擇 GitHub repository 與 `main` branch。
-3. 將主程式指定為 `app.py`。
-4. 平台會依根目錄的 `requirements.txt` 安裝 Python 套件。
-5. 按下部署；後續推送至選定 branch 時可重新部署。
-
-### 3. 設定機密值（可選）
-
-預設的 `AI_MODE=demo` 不需要 API Key。若要啟用 OpenAI 摘要，在 Streamlit Cloud 的 App settings / Secrets 新增：
-
-```toml
-AI_MODE = "openai"
-OPENAI_API_KEY = "your_api_key"
-OPENAI_MODEL = "gpt-4.1-mini"
-```
-
-切勿將這些值寫入 `.env.example`、程式碼或 GitHub commit。
-
-### 雲端部署注意事項
-
-- Streamlit Community Cloud 的本機檔案系統不應視為永久資料庫；本專案的 SQLite 僅適合展示或暫時資料。正式持久化需求應改用受管理的資料庫與適當備份機制。
-- 目前應用程式沒有登入、角色權限或多租戶隔離。公開部署時請使用示範資料，並避免作為正式企業內部系統。
-- 公開網站中的去識別頁面仍會在雲端接收原始 CSV；若需「原始資料不離開企業電腦」，請只在本機執行。
-
-## 測試
-
-```powershell
-python -m pytest -q -p no:cacheprovider
-```
-
-目前測試涵蓋資料驗證、排放計算、係數重複防護、SQLite 基本操作、趨勢分析、去識別、隨機 salt 雜湊及去識別後的計算一致性。
-
-## 專案結構
+## 架構
 
 ```text
-app.py                     # Streamlit 入口
-data/                      # 範例資料、活動規則與排放係數
-src/
-  validator.py             # CSV 驗證
-  calculator.py            # 排放計算
-  analytics.py             # 分析與目標追蹤
-  database.py              # 本機 SQLite
-  deidentification.py      # 去識別核心
-  deid_ui.py               # 去識別頁面
-tests/                     # 自動測試
+瀏覽器 ──▶ Next.js（Vercel）──X-API-Key──▶ FastAPI（Render，Docker）──▶ PostgreSQL（Neon）
+           Server Components                 Pydantic schema            SQLAlchemy 2
+           Server Actions                    OpenAPI 文件               Alembic migration
 ```
+
+- 瀏覽器不直接呼叫 API；由 Next.js 伺服器帶著共用金鑰呼叫，金鑰不會送到前端。
+- 前端型別由 API 的 OpenAPI 文件自動產生（`openapi-typescript`），CI 會檢查兩邊是否一致。
+
+| 層 | 技術 |
+|---|---|
+| 前端 | Next.js 16（App Router）、TypeScript、Tailwind CSS v4、自製 SVG 圖表 |
+| 後端 | FastAPI、Pydantic、SQLAlchemy 2、Alembic、pandas |
+| 資料庫 | PostgreSQL 16＋pgvector（為第 3 階段 RAG 預留） |
+| 基礎設施 | Docker、Docker Compose、GitHub Actions、Vercel、Render、Neon |
+
+### 資料模型
+
+```text
+Company ─┬─ Site ── Department
+         └─ ActivityRecord ──▶ ImportBatch（來源檔案）
+EmissionFactor（activity_type + unit + valid_year 唯一）
+ActivityRule（活動類型 → Scope、預設單位）
+```
+
+## 本機開發
+
+### 一鍵啟動（Docker）
+
+```powershell
+docker compose up --build
+```
+
+- 前端：<http://localhost:3000>
+- API 文件：<http://localhost:8000/docs>
+
+API 容器啟動時會自動執行 migration 並載入示範係數。
+
+### 分開啟動
+
+```powershell
+docker compose up -d db
+cd apps/api
+python -m venv .venv; .\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+alembic upgrade head; python -m app.seed
+uvicorn app.main:app --reload
+```
+
+```powershell
+cd apps/web
+npm install
+npm run dev
+```
+
+環境變數範例見 `apps/api/.env.example`。
+
+### 測試與檢查
+
+```powershell
+cd apps/api; python -m pytest -q; ruff check .; ruff format --check .
+```
+
+```powershell
+cd apps/web; npm run typecheck; npm run lint
+```
+
+測試預設使用暫存 SQLite；設定 `TEST_DATABASE_URL` 即可改在 PostgreSQL 上執行（CI 採用此方式）。
+
+## CI／CD
+
+每次 push 會在 GitHub Actions 執行：
+
+- **API**：ruff、Alembic 升級／降級與 schema 漂移檢查、在 PostgreSQL 上跑 pytest、OpenAPI 文件漂移檢查
+- **Web**：前端型別與 OpenAPI 一致性、型別檢查、lint、build
+- **Images**：建置 API 與 Web 的 Docker 映像檔
+
+通過後由 Vercel 與 Render 自動部署。部署細節見 [docs/deploy.md](docs/deploy.md)。
+
+## 設計決策
+
+重要決策都記錄成 ADR，放在 [docs/adr](docs/adr)：
+
+- [ADR-001 從 Streamlit 改為前後端分離](docs/adr/001-split-frontend-backend.md)
+- [ADR-002 選擇 FastAPI＋Next.js](docs/adr/002-fastapi-nextjs.md)
+- [ADR-003 改用 PostgreSQL，以 pgvector 取代獨立向量資料庫](docs/adr/003-postgresql-pgvector.md)
+- [ADR-004 不做註冊登入與多租戶](docs/adr/004-no-auth-multitenancy.md)
+
+## 限制
+
+- 沒有使用者帳號與權限，線上展示站的資料所有訪客共用。
+- 排放係數為示範數值，只涵蓋 2025 年；其他年度的資料會列為「缺少係數」。
+- 去識別流程在伺服器端處理，公開展示站不應上傳真實資料。
+
+## 路線圖
+
+- [x] **第 1 階段**：全端重構並部署上線
+- [ ] **第 2 階段**：以 LLM 從帳單 PDF／照片抽取活動資料，附信心分數、人工確認與準確率評估
+- [ ] **第 3 階段**：RAG 係數建議與法規問答，附引用與檢索評估
+- [ ] **第 4 階段**：demo 影片與文件打磨
+
+## 演進歷程
+
+v1 以 Streamlit 快速驗證計算、驗證與去識別邏輯（保留於 tag [`v1-streamlit`](../../tree/v1-streamlit)）。v2 把核心邏輯搬到 FastAPI，改用 PostgreSQL 保存可追溯的匯入資料，並以 Next.js 重做介面。原因見 ADR-001。
+
+本專案以 Claude Code 協作開發：架構與範圍決策、程式審查與測試驗證由我負責。
