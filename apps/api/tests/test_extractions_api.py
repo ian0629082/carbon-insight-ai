@@ -99,7 +99,9 @@ def test_unusable_uploads_are_rejected_before_anything_is_stored(model, monkeypa
 
 
 def test_upload_is_refused_when_no_model_is_configured(monkeypatch):
+    # Set every LLM setting explicitly: a developer's apps/api/.env must not change the outcome.
     monkeypatch.setattr(config, "LLM_PROVIDER", "openai")
+    monkeypatch.setattr(config, "OPENAI_MODEL", "gpt-test")
     monkeypatch.setattr(config, "OPENAI_API_KEY", None)
     response = upload(pdf_bytes())
     assert response.status_code == 503 and "OPENAI_API_KEY" in response.json()["detail"]
