@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import CORS_ORIGINS
 from app.db import SessionLocal
-from app.routers import calculations, deidentify, extractions, records
+from app.routers import calculations, deidentify, extractions, qa, records
 from app.security import require_api_key
 from app.services.extractions import fail_interrupted_jobs
 
@@ -39,6 +39,7 @@ app.include_router(calculations.router, dependencies=protected)
 app.include_router(records.router, dependencies=protected)
 app.include_router(deidentify.router, dependencies=protected)
 app.include_router(extractions.router, dependencies=protected)
+app.include_router(qa.router, dependencies=protected)
 
 
 @app.get("/health", tags=["system"])

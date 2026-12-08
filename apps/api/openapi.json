@@ -916,6 +916,125 @@
         }
       }
     },
+    "/api/v1/qa": {
+      "post": {
+        "tags": [
+          "qa"
+        ],
+        "summary": "Ask Question",
+        "description": "Answer a question from the knowledge base, with verified citations.\n\n`status` tells how much of the answer is backed by the documents:\n`answered` (fully), `partial` (see `missing`) or `not_found` (nothing in the\nknowledge base answers it; `related` lists the closest passages for reference).\nEvery citation's quote has been checked against the passage text.\n\nA question asked before against the same knowledge base and prompt is answered from\nthe log (`origin: reused`) without calling the model or using the daily limit.",
+        "operationId": "ask_question_api_v1_qa_post",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QARequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QAResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "今日的問答次數已用完"
+          },
+          "502": {
+            "description": "模型回應無法使用"
+          },
+          "503": {
+            "description": "未設定模型，或知識庫尚未建立"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/qa/scope": {
+      "get": {
+        "tags": [
+          "qa"
+        ],
+        "summary": "Get Scope",
+        "description": "What the knowledge base covers, and how many model answers are left today.\n\nShown on the Q&A page so users know what can be asked before asking it.",
+        "operationId": "get_scope_api_v1_qa_scope_get",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QAScope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -2523,6 +2642,55 @@
         ],
         "title": "ImportResponse"
       },
+      "KnowledgeDocumentOut": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "publisher": {
+            "type": "string",
+            "title": "Publisher"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "title": "Chunk Count"
+          },
+          "ingested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ingested At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "title",
+          "publisher",
+          "url",
+          "language",
+          "page_count",
+          "chunk_count",
+          "ingested_at"
+        ],
+        "title": "KnowledgeDocumentOut"
+      },
       "Kpis": {
         "properties": {
           "total_tco2e": {
@@ -2677,6 +2845,410 @@
           "emissions_tco2e"
         ],
         "title": "MonthlyEmission"
+      },
+      "QACitation": {
+        "properties": {
+          "chunk_id": {
+            "type": "integer",
+            "title": "Chunk Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "document_title": {
+            "type": "string",
+            "title": "Document Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "section_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Title"
+          },
+          "page_label": {
+            "type": "string",
+            "title": "Page Label",
+            "description": "文件上印的頁碼，例如 2-7；跨頁時為 2-7～2-8"
+          },
+          "pdf_page_start": {
+            "type": "integer",
+            "title": "Pdf Page Start",
+            "description": "PDF 檔案中的頁序（從 1 開始），用於開啟原檔"
+          },
+          "pdf_page_end": {
+            "type": "integer",
+            "title": "Pdf Page End"
+          },
+          "marker": {
+            "type": "integer",
+            "title": "Marker",
+            "description": "回答中的 [n] 編號"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote",
+            "description": "已核對確實出現在段落中的原文"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "source_id",
+          "document_title",
+          "url",
+          "section_title",
+          "page_label",
+          "pdf_page_start",
+          "pdf_page_end",
+          "marker",
+          "quote"
+        ],
+        "title": "QACitation"
+      },
+      "QALlmCall": {
+        "properties": {
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "input_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "prompt_version",
+          "input_tokens",
+          "output_tokens",
+          "latency_ms"
+        ],
+        "title": "QALlmCall"
+      },
+      "QARelatedPassage": {
+        "properties": {
+          "chunk_id": {
+            "type": "integer",
+            "title": "Chunk Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "document_title": {
+            "type": "string",
+            "title": "Document Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "section_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Title"
+          },
+          "page_label": {
+            "type": "string",
+            "title": "Page Label",
+            "description": "文件上印的頁碼，例如 2-7；跨頁時為 2-7～2-8"
+          },
+          "pdf_page_start": {
+            "type": "integer",
+            "title": "Pdf Page Start",
+            "description": "PDF 檔案中的頁序（從 1 開始），用於開啟原檔"
+          },
+          "pdf_page_end": {
+            "type": "integer",
+            "title": "Pdf Page End"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "與問題的相似度（cosine，0–1）"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "source_id",
+          "document_title",
+          "url",
+          "section_title",
+          "page_label",
+          "pdf_page_start",
+          "pdf_page_end",
+          "excerpt",
+          "score"
+        ],
+        "title": "QARelatedPassage"
+      },
+      "QARequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Question",
+            "description": "使用者的問題"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "QARequest"
+      },
+      "QAResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "answered",
+              "partial",
+              "not_found"
+            ],
+            "title": "Status",
+            "description": "answered 有完整依據；partial 只有部分依據（見 missing）；not_found 知識庫中查無依據（見 related）"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/QACitation"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing",
+            "description": "partial 時，找不到依據的部分"
+          },
+          "related": {
+            "items": {
+              "$ref": "#/components/schemas/QARelatedPassage"
+            },
+            "type": "array",
+            "title": "Related",
+            "description": "not_found 時，相似度最高的段落，僅供參考"
+          },
+          "queries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Queries",
+            "description": "檢索時使用的改寫查詢"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/QAVerification"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "model",
+              "reused"
+            ],
+            "title": "Origin",
+            "description": "model 本次呼叫模型；reused 沿用相同問題先前的回答"
+          },
+          "knowledge_version": {
+            "type": "string",
+            "title": "Knowledge Version"
+          },
+          "llm": {
+            "$ref": "#/components/schemas/QALlmCall"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "status",
+          "answer",
+          "citations",
+          "missing",
+          "related",
+          "queries",
+          "verification",
+          "origin",
+          "knowledge_version",
+          "llm",
+          "created_at"
+        ],
+        "title": "QAResponse"
+      },
+      "QAScope": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeDocumentOut"
+            },
+            "type": "array",
+            "title": "Documents",
+            "description": "知識庫目前涵蓋的文件"
+          },
+          "knowledge_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Knowledge Version"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "每日可由模型回答的問題數（台灣時間，所有訪客共用）"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "resets_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Resets At"
+          },
+          "model_available": {
+            "type": "boolean",
+            "title": "Model Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents",
+          "knowledge_version",
+          "limit",
+          "used",
+          "remaining",
+          "resets_at",
+          "model_available"
+        ],
+        "title": "QAScope"
+      },
+      "QAVerification": {
+        "properties": {
+          "dropped_citations": {
+            "type": "integer",
+            "title": "Dropped Citations",
+            "description": "無法在原文中核對而被移除的引用數"
+          },
+          "downgraded": {
+            "type": "boolean",
+            "title": "Downgraded",
+            "description": "模型宣稱有答案，但沒有任何引用通過核對，因此改為查無依據"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dropped_citations",
+          "downgraded"
+        ],
+        "title": "QAVerification"
       },
       "QualityMetrics": {
         "properties": {

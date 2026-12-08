@@ -11,9 +11,9 @@ Changes from the v1 SQLite schema:
 Phase 2 adds `source_documents` (uploaded bills) and `extractions` (one LLM extraction
 run per upload: job status, model, prompt version, raw output and checked fields).
 
-Phase 3 adds `knowledge_documents` (source files of the RAG knowledge base) and
+Phase 3 adds `knowledge_documents` (source files of the RAG knowledge base),
 `knowledge_chunks` (text passages with their page numbers and embedding vectors, searched
-with pgvector). See docs/phase3-plan.md.
+with pgvector) and `qa_logs` (every question and its answer). See docs/phase3-plan.md.
 """
 
 from __future__ import annotations
@@ -277,3 +277,42 @@ class KnowledgeChunk(Base):
     embedding: Mapped[list[float]] = mapped_column(EmbeddingType)
 
     document: Mapped[KnowledgeDocument] = relationship(back_populates="chunks")
+
+
+QA_STATUSES = ("answered", "partial", "not_found", "failed")
+
+
+class QALog(Base):
+    """One question asked on the Q&A page, and what it was answered with.
+
+    Serves three purposes: the audit trail of every answer (model, prompt version and
+    knowledge-base version), the daily limit (model answers asked today), and reuse
+    (the same question against the same knowledge base and prompt is answered from
+    here at no cost). Questions the system could not answer are kept too: they show
+    what the knowledge base is missing.
+    """
+
+    __tablename__ = "qa_logs"
+    __table_args__ = (
+        CheckConstraint("status IN ('answered', 'partial', 'not_found', 'failed')", name="status_valid"),
+        CheckConstraint("origin IN ('model', 'reused')", name="origin_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question: Mapped[str] = mapped_column(Text)
+    # SHA-256 of the normalized question; with the two versions below, the reuse key.
+    question_key: Mapped[str] = mapped_column(String(64), index=True)
+    knowledge_version: Mapped[str] = mapped_column(String(16))
+    prompt_version: Mapped[str] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(20), index=True)
+    origin: Mapped[str] = mapped_column(String(10), index=True)
+    error_code: Mapped[str | None] = mapped_column(String(50))
+    error_message: Mapped[str | None] = mapped_column(String(500))
+    # The answer as returned by the API (answer, citations, related passages, queries…).
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    provider: Mapped[str | None] = mapped_column(String(50))
+    model: Mapped[str | None] = mapped_column(String(100))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

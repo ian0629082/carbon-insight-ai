@@ -23,6 +23,7 @@ from app.seed import seed_reference_data  # noqa: E402
 
 API_DIR = Path(__file__).resolve().parents[1]
 DATA_TABLES = [
+    "qa_logs",
     "knowledge_chunks",
     "knowledge_documents",
     "extractions",

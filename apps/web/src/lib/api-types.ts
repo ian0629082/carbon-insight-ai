@@ -284,6 +284,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/qa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Question
+         * @description Answer a question from the knowledge base, with verified citations.
+         *
+         *     `status` tells how much of the answer is backed by the documents:
+         *     `answered` (fully), `partial` (see `missing`) or `not_found` (nothing in the
+         *     knowledge base answers it; `related` lists the closest passages for reference).
+         *     Every citation's quote has been checked against the passage text.
+         *
+         *     A question asked before against the same knowledge base and prompt is answered from
+         *     the log (`origin: reused`) without calling the model or using the daily limit.
+         */
+        post: operations["ask_question_api_v1_qa_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qa/scope": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Scope
+         * @description What the knowledge base covers, and how many model answers are left today.
+         *
+         *     Shown on the Q&A page so users know what can be asked before asking it.
+         */
+        get: operations["get_scope_api_v1_qa_scope_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -802,6 +852,28 @@ export interface components {
             /** File Error */
             file_error: boolean;
         };
+        /** KnowledgeDocumentOut */
+        KnowledgeDocumentOut: {
+            /** Source Id */
+            source_id: string;
+            /** Title */
+            title: string;
+            /** Publisher */
+            publisher: string;
+            /** Url */
+            url: string;
+            /** Language */
+            language: string;
+            /** Page Count */
+            page_count: number;
+            /** Chunk Count */
+            chunk_count: number;
+            /**
+             * Ingested At
+             * Format: date-time
+             */
+            ingested_at: string;
+        };
         /** Kpis */
         Kpis: {
             /** Total Tco2E */
@@ -851,6 +923,182 @@ export interface components {
             month: string;
             /** Emissions Tco2E */
             emissions_tco2e: number;
+        };
+        /** QACitation */
+        QACitation: {
+            /** Chunk Id */
+            chunk_id: number;
+            /** Source Id */
+            source_id: string;
+            /** Document Title */
+            document_title: string;
+            /** Url */
+            url: string;
+            /** Section Title */
+            section_title: string | null;
+            /**
+             * Page Label
+             * @description 文件上印的頁碼，例如 2-7；跨頁時為 2-7～2-8
+             */
+            page_label: string;
+            /**
+             * Pdf Page Start
+             * @description PDF 檔案中的頁序（從 1 開始），用於開啟原檔
+             */
+            pdf_page_start: number;
+            /** Pdf Page End */
+            pdf_page_end: number;
+            /**
+             * Marker
+             * @description 回答中的 [n] 編號
+             */
+            marker: number;
+            /**
+             * Quote
+             * @description 已核對確實出現在段落中的原文
+             */
+            quote: string;
+        };
+        /** QALlmCall */
+        QALlmCall: {
+            /** Provider */
+            provider: string | null;
+            /** Model */
+            model: string | null;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Input Tokens */
+            input_tokens: number | null;
+            /** Output Tokens */
+            output_tokens: number | null;
+            /** Latency Ms */
+            latency_ms: number | null;
+        };
+        /** QARelatedPassage */
+        QARelatedPassage: {
+            /** Chunk Id */
+            chunk_id: number;
+            /** Source Id */
+            source_id: string;
+            /** Document Title */
+            document_title: string;
+            /** Url */
+            url: string;
+            /** Section Title */
+            section_title: string | null;
+            /**
+             * Page Label
+             * @description 文件上印的頁碼，例如 2-7；跨頁時為 2-7～2-8
+             */
+            page_label: string;
+            /**
+             * Pdf Page Start
+             * @description PDF 檔案中的頁序（從 1 開始），用於開啟原檔
+             */
+            pdf_page_start: number;
+            /** Pdf Page End */
+            pdf_page_end: number;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Score
+             * @description 與問題的相似度（cosine，0–1）
+             */
+            score: number;
+        };
+        /** QARequest */
+        QARequest: {
+            /**
+             * Question
+             * @description 使用者的問題
+             */
+            question: string;
+        };
+        /** QAResponse */
+        QAResponse: {
+            /** Id */
+            id: number;
+            /** Question */
+            question: string;
+            /**
+             * Status
+             * @description answered 有完整依據；partial 只有部分依據（見 missing）；not_found 知識庫中查無依據（見 related）
+             * @enum {string}
+             */
+            status: "answered" | "partial" | "not_found";
+            /** Answer */
+            answer: string;
+            /** Citations */
+            citations: components["schemas"]["QACitation"][];
+            /**
+             * Missing
+             * @description partial 時，找不到依據的部分
+             */
+            missing: string | null;
+            /**
+             * Related
+             * @description not_found 時，相似度最高的段落，僅供參考
+             */
+            related: components["schemas"]["QARelatedPassage"][];
+            /**
+             * Queries
+             * @description 檢索時使用的改寫查詢
+             */
+            queries: string[];
+            verification: components["schemas"]["QAVerification"];
+            /**
+             * Origin
+             * @description model 本次呼叫模型；reused 沿用相同問題先前的回答
+             * @enum {string}
+             */
+            origin: "model" | "reused";
+            /** Knowledge Version */
+            knowledge_version: string;
+            llm: components["schemas"]["QALlmCall"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** QAScope */
+        QAScope: {
+            /**
+             * Documents
+             * @description 知識庫目前涵蓋的文件
+             */
+            documents: components["schemas"]["KnowledgeDocumentOut"][];
+            /** Knowledge Version */
+            knowledge_version: string | null;
+            /**
+             * Limit
+             * @description 每日可由模型回答的問題數（台灣時間，所有訪客共用）
+             */
+            limit: number;
+            /** Used */
+            used: number;
+            /** Remaining */
+            remaining: number;
+            /**
+             * Resets At
+             * Format: date-time
+             */
+            resets_at: string;
+            /** Model Available */
+            model_available: boolean;
+        };
+        /** QAVerification */
+        QAVerification: {
+            /**
+             * Dropped Citations
+             * @description 無法在原文中核對而被移除的引用數
+             */
+            dropped_citations: number;
+            /**
+             * Downgraded
+             * @description 模型宣稱有答案，但沒有任何引用通過核對，因此改為查無依據
+             */
+            downgraded: boolean;
         };
         /** QualityMetrics */
         QualityMetrics: {
@@ -1435,6 +1683,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExtractionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_question_api_v1_qa_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QARequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QAResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 今日的問答次數已用完 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 模型回應無法使用 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未設定模型，或知識庫尚未建立 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_scope_api_v1_qa_scope_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QAScope"];
                 };
             };
             /** @description Validation Error */

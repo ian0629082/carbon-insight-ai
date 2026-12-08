@@ -59,3 +59,8 @@ DAILY_EXTRACTION_LIMIT = int(os.getenv("DAILY_EXTRACTION_LIMIT", 20))
 # re-ingest anyway. The provider follows LLM_PROVIDER ("fake" gives offline vectors).
 OPENAI_EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL") or "text-embedding-3-small"
 EMBEDDING_DIMENSIONS = 1536
+
+# Cost guard for the Q&A page: questions answered by the model per day (Taiwan time),
+# across all visitors. A question asked before (same knowledge base and prompt) is
+# answered from the log and does not count. 0 = answers from the log only.
+DAILY_QA_LIMIT = int(os.getenv("DAILY_QA_LIMIT", 30))

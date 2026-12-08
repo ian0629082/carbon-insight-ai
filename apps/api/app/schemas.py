@@ -306,3 +306,86 @@ class ExtractionReview(BaseModel):
 
 
 ExtractionDetail.model_rebuild()
+
+
+# --- Phase 3: knowledge-base Q&A -------------------------------------------------------
+
+QAStatus = Literal["answered", "partial", "not_found"]
+
+
+class QARequest(BaseModel):
+    question: str = Field(min_length=2, max_length=300, description="使用者的問題")
+
+
+class QAPassageRef(BaseModel):
+    chunk_id: int
+    source_id: str
+    document_title: str
+    url: str
+    section_title: str | None
+    page_label: str = Field(description="文件上印的頁碼，例如 2-7；跨頁時為 2-7～2-8")
+    pdf_page_start: int = Field(description="PDF 檔案中的頁序（從 1 開始），用於開啟原檔")
+    pdf_page_end: int
+
+
+class QACitation(QAPassageRef):
+    marker: int = Field(description="回答中的 [n] 編號")
+    quote: str = Field(description="已核對確實出現在段落中的原文")
+
+
+class QARelatedPassage(QAPassageRef):
+    excerpt: str
+    score: float = Field(description="與問題的相似度（cosine，0–1）")
+
+
+class QAVerification(BaseModel):
+    dropped_citations: int = Field(description="無法在原文中核對而被移除的引用數")
+    downgraded: bool = Field(description="模型宣稱有答案，但沒有任何引用通過核對，因此改為查無依據")
+
+
+class QALlmCall(BaseModel):
+    provider: str | None
+    model: str | None
+    prompt_version: str
+    input_tokens: int | None
+    output_tokens: int | None
+    latency_ms: int | None
+
+
+class QAResponse(BaseModel):
+    id: int
+    question: str
+    status: QAStatus = Field(
+        description="answered 有完整依據；partial 只有部分依據（見 missing）；not_found 知識庫中查無依據（見 related）"
+    )
+    answer: str
+    citations: list[QACitation]
+    missing: str | None = Field(description="partial 時，找不到依據的部分")
+    related: list[QARelatedPassage] = Field(description="not_found 時，相似度最高的段落，僅供參考")
+    queries: list[str] = Field(description="檢索時使用的改寫查詢")
+    verification: QAVerification
+    origin: Literal["model", "reused"] = Field(description="model 本次呼叫模型；reused 沿用相同問題先前的回答")
+    knowledge_version: str
+    llm: QALlmCall
+    created_at: datetime
+
+
+class KnowledgeDocumentOut(BaseModel):
+    source_id: str
+    title: str
+    publisher: str
+    url: str
+    language: str
+    page_count: int
+    chunk_count: int
+    ingested_at: datetime
+
+
+class QAScope(BaseModel):
+    documents: list[KnowledgeDocumentOut] = Field(description="知識庫目前涵蓋的文件")
+    knowledge_version: str | None
+    limit: int = Field(description="每日可由模型回答的問題數（台灣時間，所有訪客共用）")
+    used: int
+    remaining: int
+    resets_at: datetime
+    model_available: bool
