@@ -1,12 +1,36 @@
 import type { components } from "@/lib/api-types";
 import { formatPercent, formatTonnes, SCOPE_COLOR } from "@/lib/format";
 
+import { Sparkline } from "./sparkline";
+
 type Kpis = components["schemas"]["Kpis"];
 type Activity = components["schemas"]["ActivityEmission"];
+type Result = components["schemas"]["EmissionResult"];
+
+/** Monthly totals per activity type, on one shared month axis (missing months are 0). */
+function monthlyByActivity(results: Result[]) {
+  const months = [...new Set(results.map((r) => r.date.slice(0, 7)))].sort();
+  const series = new Map<string, number[]>();
+  for (const r of results) {
+    const values = series.get(r.activity_type) ?? months.map(() => 0);
+    values[months.indexOf(r.date.slice(0, 7))] += r.emissions_tco2e;
+    series.set(r.activity_type, values);
+  }
+  return { months, series };
+}
 
 /** Total emissions, the Scope 1/2 split, and the ranking of emission sources. */
-export function EmissionSummary({ kpis, byActivity }: { kpis: Kpis; byActivity: Activity[] }) {
+export function EmissionSummary({
+  kpis,
+  byActivity,
+  results,
+}: {
+  kpis: Kpis;
+  byActivity: Activity[];
+  results: Result[];
+}) {
   const total = kpis.total_tco2e || 1;
+  const { months, series } = monthlyByActivity(results);
   const scopes = [
     { scope: "Scope 1", label: "Scope 1 直接排放", value: kpis.scope1_tco2e },
     { scope: "Scope 2", label: "Scope 2 外購電力", value: kpis.scope2_tco2e },
@@ -43,23 +67,24 @@ export function EmissionSummary({ kpis, byActivity }: { kpis: Kpis; byActivity: 
       </div>
 
       <div>
-        <p className="mb-3 text-ink-soft">排放來源</p>
-        <ul className="space-y-2.5">
+        <p className="mb-3 text-ink-soft">排放來源與每月趨勢</p>
+        <ul className="divide-y divide-rule-soft">
           {byActivity.map((a) => {
             const share = (a.emissions_tco2e / total) * 100;
             return (
-              <li key={a.activity_type} className="grid grid-cols-[6rem_1fr_auto] items-center gap-3 text-sm">
+              <li
+                key={a.activity_type}
+                className="grid grid-cols-[minmax(4rem,1fr)_auto_auto_3.5rem] items-center gap-x-4 py-2 text-sm"
+              >
                 <span>{a.activity_type}</span>
-                <span className="h-2 rounded-r-sm bg-rule-soft">
-                  <span
-                    className="block h-full rounded-r-sm"
-                    style={{ width: `${share}%`, background: SCOPE_COLOR[a.scope] }}
-                  />
-                </span>
-                <span className="num w-36 text-right">
-                  {formatTonnes(a.emissions_tco2e)}
-                  <span className="text-ink-soft">（{formatPercent(share)}）</span>
-                </span>
+                <Sparkline
+                  values={series.get(a.activity_type) ?? []}
+                  months={months}
+                  color={SCOPE_COLOR[a.scope]}
+                  label={a.activity_type}
+                />
+                <span className="num text-right">{formatTonnes(a.emissions_tco2e)}</span>
+                <span className="num text-right text-ink-soft">{formatPercent(share)}</span>
               </li>
             );
           })}

@@ -29,6 +29,7 @@ RECORD_COLUMNS = [
     "quantity",
     "unit",
     "import_batch_id",
+    "site_id",
 ]
 
 
@@ -56,6 +57,7 @@ def load_records(db: Session, company_id: int) -> pd.DataFrame:
             ActivityRecord.quantity,
             ActivityRecord.unit,
             ActivityRecord.import_batch_id,
+            ActivityRecord.site_id,
         )
         .join(Company, Company.id == ActivityRecord.company_id)
         .join(Site, Site.id == ActivityRecord.site_id)

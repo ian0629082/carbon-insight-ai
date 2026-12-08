@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { DashboardFilters } from "@/components/dashboard-filters";
 import { EmissionSummary } from "@/components/emission-summary";
 import { ErrorNote, Loading } from "@/components/page-states";
 import { MonthlyChart } from "@/components/monthly-chart";
@@ -12,26 +13,37 @@ import { formatPercent, formatTonnes } from "@/lib/format";
 
 export const metadata: Metadata = { title: "排放儀表板" };
 
-export default function CompanyPage({ params }: PageProps<"/companies/[id]">) {
+export default function CompanyPage({ params, searchParams }: PageProps<"/companies/[id]">) {
   return (
     <div className="space-y-10">
       <Link href="/companies" className="text-sm text-ink-soft underline decoration-rule underline-offset-4">
         所有公司
       </Link>
       <Suspense fallback={<Loading label="正在計算排放量…" />}>
-        <Dashboard params={params} />
+        <Dashboard params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Dashboard({ params }: { params: PageProps<"/companies/[id]">["params"] }) {
+type Props = PageProps<"/companies/[id]">;
+
+/** `?year=2025&site=3` → filters; anything that is not a positive integer is ignored. */
+function positiveInt(value: string | string[] | undefined) {
+  const n = Number(Array.isArray(value) ? value[0] : value);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
+async function Dashboard({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
+  const query = await searchParams;
+  const year = positiveInt(query.year);
+  const siteId = positiveInt(query.site);
 
   let data: CompanyEmissions;
   try {
-    data = await api.companyEmissions(id);
+    data = await api.companyEmissions(id, { year, siteId });
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     return <ErrorNote message={error instanceof ApiError ? error.message : "無法讀取排放資料。"} />;
@@ -40,6 +52,8 @@ async function Dashboard({ params }: { params: PageProps<"/companies/[id]">["par
   const period = data.monthly.length
     ? `${data.monthly[0].month} 至 ${data.monthly[data.monthly.length - 1].month}`
     : "尚無可計算的資料";
+  const recordCount = data.results.length + data.unmatched.length;
+  const filtered = Boolean(year || siteId);
 
   return (
     <>
@@ -48,9 +62,12 @@ async function Dashboard({ params }: { params: PageProps<"/companies/[id]">["par
           {data.company.name}
         </h1>
         <p className="num text-ink-soft">
-          {period}，{data.company.record_count} 筆活動資料
+          {period}，{recordCount} 筆活動資料
+          {filtered && `（全部 ${data.company.record_count} 筆）`}
         </p>
       </header>
+
+      <DashboardFilters companyId={id} filters={data.filters} />
 
       {data.unmatched.length > 0 && (
         <p className="rounded-md bg-warn-bg px-4 py-3 text-warn">
@@ -60,7 +77,7 @@ async function Dashboard({ params }: { params: PageProps<"/companies/[id]">["par
 
       {data.kpis ? (
         <>
-          <EmissionSummary kpis={data.kpis} byActivity={data.by_activity} />
+          <EmissionSummary kpis={data.kpis} byActivity={data.by_activity} results={data.results} />
           <MonthlyChart results={data.results} />
           <div className="grid gap-8 lg:grid-cols-2">
             <Anomalies anomalies={data.anomalies} />
@@ -73,7 +90,9 @@ async function Dashboard({ params }: { params: PageProps<"/companies/[id]">["par
           </section>
         </>
       ) : (
-        <p className="text-ink-soft">這家公司目前沒有可計算排放量的資料。</p>
+        <p className="text-ink-soft">
+          {filtered ? "這個篩選條件下沒有可計算排放量的資料，試試其他年度或據點。" : "這家公司目前沒有可計算排放量的資料。"}
+        </p>
       )}
     </>
   );

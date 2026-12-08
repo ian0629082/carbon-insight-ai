@@ -82,3 +82,35 @@ def test_seed_is_idempotent():
     assert first == second
     factors = client.get("/api/v1/emission-factors").json()
     assert len(factors) == first["emission_factors"]
+
+
+def test_dashboard_filters_by_year_and_site():
+    # The demo factors cover 2025 only, so the 2024 record is "unmatched": it still
+    # counts as available data for the year filter but has no emissions.
+    header = "record_id,date,company,site,department,activity_type,quantity,unit\n"
+    rows = (
+        "A1,2024-03-01,甲公司,台北,行政,外購電力,1000,kWh\n"
+        "A2,2025-03-01,甲公司,台北,行政,外購電力,2000,kWh\n"
+        "A3,2025-04-01,甲公司,台中,生產,外購電力,4000,kWh\n"
+    )
+    import_csv((header + rows).encode())
+    company = client.get("/api/v1/companies").json()[0]
+    url = f"/api/v1/companies/{company['id']}/emissions"
+
+    everything = client.get(url).json()
+    assert everything["filters"]["years"] == [2024, 2025]
+    assert [s["name"] for s in everything["filters"]["sites"]] == ["台中", "台北"]
+    assert {r["record_id"] for r in everything["results"]} == {"A2", "A3"}
+    assert [u["record_id"] for u in everything["unmatched"]] == ["A1"]
+
+    only_2024 = client.get(url, params={"year": 2024}).json()
+    assert only_2024["filters"]["year"] == 2024
+    assert only_2024["results"] == [] and only_2024["kpis"] is None
+    assert [u["record_id"] for u in only_2024["unmatched"]] == ["A1"]
+
+    taipei = next(s for s in everything["filters"]["sites"] if s["name"] == "台北")
+    taipei_2025 = client.get(url, params={"year": 2025, "site_id": taipei["id"]}).json()
+    assert [r["record_id"] for r in taipei_2025["results"]] == ["A2"]
+    assert taipei_2025["kpis"]["total_tco2e"] < everything["kpis"]["total_tco2e"]
+
+    assert client.get(url, params={"site_id": 999999}).status_code == 404

@@ -94,6 +94,10 @@ export interface paths {
         /**
          * Company Emissions
          * @description Emissions dashboard data for one company, calculated from stored records.
+         *
+         *     `year` and `site_id` narrow the summary, chart, anomalies and records. The yearly
+         *     comparison ignores `year` (comparing one year with itself says nothing) but
+         *     respects `site_id`. `filters` lists the years and sites available to choose from.
          */
         get: operations["company_emissions_api_v1_companies__company_id__emissions_get"];
         put?: never;
@@ -204,6 +208,7 @@ export interface components {
         /** CompanyEmissionsResponse */
         CompanyEmissionsResponse: {
             company: components["schemas"]["CompanyOut"];
+            filters: components["schemas"]["DashboardFilters"];
             kpis: components["schemas"]["Kpis"] | null;
             /** Monthly */
             monthly: components["schemas"]["MonthlyEmission"][];
@@ -226,6 +231,17 @@ export interface components {
             name: string;
             /** Record Count */
             record_count: number;
+        };
+        /** DashboardFilters */
+        DashboardFilters: {
+            /** Years */
+            years: number[];
+            /** Sites */
+            sites: components["schemas"]["SiteOut"][];
+            /** Year */
+            year: number | null;
+            /** Site Id */
+            site_id: number | null;
         };
         /** DeidentifyResponse */
         DeidentifyResponse: {
@@ -399,6 +415,13 @@ export interface components {
             error_records: number;
             /** Quality Rate */
             quality_rate: number;
+        };
+        /** SiteOut */
+        SiteOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
         };
         /** UnmatchedRecord */
         UnmatchedRecord: {
@@ -587,7 +610,12 @@ export interface operations {
     };
     company_emissions_api_v1_companies__company_id__emissions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 只看這一年的活動資料 */
+                year?: number | null;
+                /** @description 只看這個據點的活動資料 */
+                site_id?: number | null;
+            };
             header?: never;
             path: {
                 company_id: number;

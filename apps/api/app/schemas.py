@@ -138,8 +138,21 @@ class MonthlyAnomaly(BaseModel):
     reason: str
 
 
+class SiteOut(BaseModel):
+    id: int
+    name: str
+
+
+class DashboardFilters(BaseModel):
+    years: list[int]
+    sites: list[SiteOut]
+    year: int | None
+    site_id: int | None
+
+
 class CompanyEmissionsResponse(BaseModel):
     company: CompanyOut
+    filters: DashboardFilters
     kpis: Kpis | None
     monthly: list[MonthlyEmission]
     by_activity: list[ActivityEmission]

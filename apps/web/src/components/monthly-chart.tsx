@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 
 import type { components } from "@/lib/api-types";
-import { formatTonnes, SCOPE_COLOR } from "@/lib/format";
+import { formatNumber, formatTonnes, SCOPE_COLOR } from "@/lib/format";
 
 type Result = components["schemas"]["EmissionResult"];
 const SCOPES = ["Scope 1", "Scope 2"] as const;
@@ -101,7 +101,7 @@ export function MonthlyChart({ results }: { results: Result[] }) {
               <g key={t}>
                 <line x1={pad.left} x2={W - pad.right} y1={y(t)} y2={y(t)} stroke="var(--color-rule-soft)" />
                 <text x={pad.left - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--color-ink-soft)">
-                  {formatTonnes(t).replace(/\.00$/, "")}
+                  {formatNumber(t)}
                 </text>
               </g>
             ))}

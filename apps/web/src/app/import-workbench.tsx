@@ -163,7 +163,7 @@ function PreviewResult({ preview }: { preview: Preview }) {
       )}
       {preview.kpis && (
         <>
-          <EmissionSummary kpis={preview.kpis} byActivity={preview.by_activity} />
+          <EmissionSummary kpis={preview.kpis} byActivity={preview.by_activity} results={preview.results} />
           <MonthlyChart results={preview.results} />
           <TraceTable results={preview.results} />
         </>

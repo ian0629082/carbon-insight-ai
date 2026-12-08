@@ -41,7 +41,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   companies: () => request<Company[]>("/api/v1/companies"),
-  companyEmissions: (id: number) => request<CompanyEmissions>(`/api/v1/companies/${id}/emissions`),
+  companyEmissions: (id: number, filters: { year?: number; siteId?: number } = {}) => {
+    const query = new URLSearchParams();
+    if (filters.year) query.set("year", String(filters.year));
+    if (filters.siteId) query.set("site_id", String(filters.siteId));
+    const qs = query.size ? `?${query}` : "";
+    return request<CompanyEmissions>(`/api/v1/companies/${id}/emissions${qs}`);
+  },
   imports: () => request<ImportBatch[]>("/api/v1/imports"),
   factors: () => request<EmissionFactor[]>("/api/v1/emission-factors"),
   preview: (form: FormData) => request<CalculationResponse>("/api/v1/calculations", { method: "POST", body: form }),

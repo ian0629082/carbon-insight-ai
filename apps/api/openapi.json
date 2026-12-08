@@ -169,7 +169,7 @@
           "records"
         ],
         "summary": "Company Emissions",
-        "description": "Emissions dashboard data for one company, calculated from stored records.",
+        "description": "Emissions dashboard data for one company, calculated from stored records.\n\n`year` and `site_id` narrow the summary, chart, anomalies and records. The yearly\ncomparison ignores `year` (comparing one year with itself says nothing) but\nrespects `site_id`. `filters` lists the years and sites available to choose from.",
         "operationId": "company_emissions_api_v1_companies__company_id__emissions_get",
         "parameters": [
           {
@@ -180,6 +180,42 @@
               "type": "integer",
               "title": "Company Id"
             }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "只看這一年的活動資料",
+              "title": "Year"
+            },
+            "description": "只看這一年的活動資料"
+          },
+          {
+            "name": "site_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "只看這個據點的活動資料",
+              "title": "Site Id"
+            },
+            "description": "只看這個據點的活動資料"
           }
         ],
         "responses": {
@@ -431,6 +467,9 @@
           "company": {
             "$ref": "#/components/schemas/CompanyOut"
           },
+          "filters": {
+            "$ref": "#/components/schemas/DashboardFilters"
+          },
           "kpis": {
             "anyOf": [
               {
@@ -487,6 +526,7 @@
         "type": "object",
         "required": [
           "company",
+          "filters",
           "kpis",
           "monthly",
           "by_activity",
@@ -519,6 +559,54 @@
           "record_count"
         ],
         "title": "CompanyOut"
+      },
+      "DashboardFilters": {
+        "properties": {
+          "years": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "sites": {
+            "items": {
+              "$ref": "#/components/schemas/SiteOut"
+            },
+            "type": "array",
+            "title": "Sites"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "years",
+          "sites",
+          "year",
+          "site_id"
+        ],
+        "title": "DashboardFilters"
       },
       "DeidentifyResponse": {
         "properties": {
@@ -1008,6 +1096,24 @@
           "quality_rate"
         ],
         "title": "QualityMetrics"
+      },
+      "SiteOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "SiteOut"
       },
       "UnmatchedRecord": {
         "properties": {
