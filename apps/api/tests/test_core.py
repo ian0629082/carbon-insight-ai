@@ -1,9 +1,9 @@
 import pandas as pd
-from pathlib import Path
-from src.validator import validate_records
-from src.calculator import calculate_emissions, validate_emission_factors
-from src.database import initialize_database, list_companies, load_records, save_records
-from src.analytics import detect_monthly_anomalies, target_progress, yearly_comparison
+from app.config import DATA_DIR
+
+from app.core.validator import validate_records
+from app.core.calculator import calculate_emissions, validate_emission_factors
+from app.core.analytics import detect_monthly_anomalies, target_progress, yearly_comparison
 
 def rules():
     return pd.DataFrame([{ "activity_type": "外購電力", "scope": "Scope 2", "category": "能源間接排放", "default_unit": "kWh" }])
@@ -47,24 +47,6 @@ def test_duplicate_factor_is_excluded_to_prevent_double_counting():
     assert usable.empty
     assert len(issues) == 2
 
-def test_database_keeps_companies_separate():
-    database_path = Path("data") / "_test_carbon.db"
-    if database_path.exists():
-        database_path.unlink()
-    initialize_database(database_path)
-    records = pd.DataFrame([
-        {"record_id": "A1", "date": "2025-01-01", "company": "甲公司", "site": "台北", "department": "行政", "activity_type": "外購電力", "quantity": 100, "unit": "kWh"},
-        {"record_id": "B1", "date": "2025-01-01", "company": "乙公司", "site": "台中", "department": "生產", "activity_type": "外購電力", "quantity": 200, "unit": "kWh"},
-    ])
-    try:
-        outcome = save_records(database_path, records, "test.csv")
-        companies = list_companies(database_path)
-        assert outcome == {"imported": 2, "rejected": 0}
-        assert len(companies) == 2
-        assert load_records(database_path, int(companies.iloc[0].company_id)).shape[0] == 1
-    finally:
-        if database_path.exists():
-            database_path.unlink()
 
 def test_yearly_comparison_and_anomaly_detection():
     results = pd.DataFrame({
@@ -86,9 +68,9 @@ def test_target_progress_uses_baseline_and_target_years():
     assert progress == {"baseline_tco2e": 100.0, "current_tco2e": 90.0, "target_tco2e": 90.0, "achieved": True}
 
 def test_sample_total_is_traceable():
-    rules_data = pd.read_csv("data/activity_rules.csv")
-    factors = pd.read_csv("data/emission_factors.csv")
-    records = pd.read_csv("data/sample_valid.csv")
+    rules_data = pd.read_csv(DATA_DIR / "activity_rules.csv")
+    factors = pd.read_csv(DATA_DIR / "emission_factors.csv")
+    records = pd.read_csv(DATA_DIR / "sample_valid.csv")
     clean, issues = validate_records(records, rules_data)
     results, unmatched = calculate_emissions(clean, factors, rules_data)
     assert issues.empty and unmatched.empty

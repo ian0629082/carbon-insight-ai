@@ -1,8 +1,8 @@
 import pandas as pd
 
-from src.calculator import calculate_emissions
-from src.deidentification import classify_columns, deidentify_records, scan_text_risks
-from src.validator import validate_records
+from app.core.calculator import calculate_emissions
+from app.core.deidentification import classify_columns, deidentify_records, scan_text_risks
+from app.core.validator import validate_records
 
 
 def rules():

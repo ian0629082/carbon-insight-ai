@@ -1,0 +1,55 @@
+from fastapi.testclient import TestClient
+
+from app.config import DATA_DIR
+from app.main import app
+
+client = TestClient(app)
+
+
+def upload(content: bytes, name: str = "data.csv"):
+    return client.post("/api/v1/calculations", files={"file": (name, content, "text/csv")})
+
+
+def test_health():
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_sample_file_matches_v1_total():
+    response = upload((DATA_DIR / "sample_valid.csv").read_bytes())
+    assert response.status_code == 200
+    body = response.json()
+    assert body["issues"] == []
+    assert body["unmatched"] == []
+    assert round(body["kpis"]["total_tco2e"], 5) == 161.37595
+    assert body["kpis"]["scope1_tco2e"] + body["kpis"]["scope2_tco2e"] == body["kpis"]["total_tco2e"]
+    assert body["monthly"] and body["by_activity"]
+
+
+def test_invalid_rows_are_reported_and_excluded():
+    response = upload((DATA_DIR / "manual_test_with_errors.csv").read_bytes())
+    body = response.json()
+    assert response.status_code == 200
+    assert body["issues"]
+    assert body["quality"]["error_records"] > 0
+    bad_ids = {issue["record_id"] for issue in body["issues"]}
+    assert not bad_ids & {row["record_id"] for row in body["results"]}
+
+
+def test_missing_columns_is_a_file_error():
+    body = upload("record_id,quantity\nA1,1\n".encode()).json()
+    assert body["file_error"] is True
+    assert body["kpis"] is None
+
+
+def test_utf8_bom_csv_from_excel_is_accepted():
+    content = "﻿".encode() + (DATA_DIR / "sample_valid.csv").read_bytes()
+    assert upload(content).json()["issues"] == []
+
+
+def test_empty_file_returns_422():
+    assert upload(b"").status_code == 422
+
+
+def test_emission_factors_endpoint():
+    factors = client.get("/api/v1/emission-factors").json()
+    assert {f["factor_id"] for f in factors} >= {"EF001"}
