@@ -922,7 +922,7 @@
           "extractions"
         ],
         "summary": "Get Classification",
-        "description": "Suggested emission source category and scope for this bill, with verified citations,\nnext to the classification and factor the system will actually use.\n\nThe suggestion depends only on the activity type, unit and document type, so it is\ncomputed once per combination (and per knowledge-base and prompt version) and then\nserved from storage (`origin: reused`). It is advice for the reviewer: confirming the\nbill does not change the rules or factors.",
+        "description": "Suggested emission source category and scope for this bill, with verified citations,\nnext to the classification and factor the system will actually use. The factor is\nlooked up for the year of the billing period's end, as the calculation does.\n\nThe suggestion depends only on the activity type, unit and document type, so it is\ncomputed once per combination (and per knowledge-base and prompt version) and then\nserved from storage (`origin: reused`). It is advice for the reviewer: confirming the\nbill does not change the rules or factors.",
         "operationId": "get_classification_api_v1_extractions__extraction_id__classification_get",
         "parameters": [
           {
@@ -1474,6 +1474,18 @@
             "title": "Rule Status",
             "description": "系統分類與建議的關係：一致、屬於另一種用途、不一致、無法比較"
           },
+          "factor_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factor Year",
+            "description": "依單據計費迄日判斷的係數年度；無法判斷時為 null"
+          },
           "current_factor": {
             "anyOf": [
               {
@@ -1483,7 +1495,7 @@
                 "type": "null"
               }
             ],
-            "description": "計算時實際使用的係數"
+            "description": "計算時會使用的係數：活動類型、單位與 factor_year 皆相符；沒有時為 null，計算會列為缺少係數"
           },
           "origin": {
             "type": "string",
@@ -1521,6 +1533,7 @@
           "verification",
           "current_rule",
           "rule_status",
+          "factor_year",
           "current_factor",
           "origin",
           "knowledge_version",

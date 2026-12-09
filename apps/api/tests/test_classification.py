@@ -18,7 +18,9 @@ from app.services.classification import NothingToClassify, compare_with_rule, su
 client = TestClient(app)
 
 
-def make_extraction(activity="柴油", unit="L", document_type="fuel_receipt", status="succeeded", reviewed=None) -> int:
+def make_extraction(
+    activity="柴油", unit="L", document_type="fuel_receipt", status="succeeded", reviewed=None, period_end="2025-06-30"
+) -> int:
     with SessionLocal() as session:
         document = SourceDocument(
             filename="receipt.png",
@@ -28,7 +30,7 @@ def make_extraction(activity="柴油", unit="L", document_type="fuel_receipt", s
             content=b"png",
             expires_at=utcnow() + timedelta(days=7),
         )
-        fields = {"activity_type": {"value": activity}, "unit": {"value": unit}}
+        fields = {"activity_type": {"value": activity}, "unit": {"value": unit}, "period_end": {"value": period_end}}
         job = Extraction(
             document=document,
             status=status,
@@ -135,8 +137,28 @@ def test_suggestion_is_cited_and_compared_with_the_rule(setup):
     # Seeded rules: diesel is Scope 1 mobile combustion, so the suggestion agrees.
     assert body["current_rule"] == {"scope": "Scope 1", "category": "移動燃燒"}
     assert body["rule_status"] == "matches"
+    assert body["factor_year"] == 2025
+    assert body["current_factor"]["valid_year"] == 2025
     assert body["current_factor"]["is_demo"] is False  # official factors, see data/factor_inputs.json
     assert body["origin"] == "model"
+
+
+def test_the_factor_is_the_one_for_the_bills_year(setup):
+    """Seeded factors are for 2025 only. The calculation does not fall back to another
+    year, so neither does the factor shown next to the suggestion."""
+    setup(diesel_answer)
+    later = classification(make_extraction(period_end="2026-01-31")).json()
+    assert later["factor_year"] == 2026 and later["current_factor"] is None
+
+    undated = classification(make_extraction(period_end=None)).json()
+    assert undated["factor_year"] is None and undated["current_factor"] is None
+
+    # A reviewed date wins over the model's.
+    reviewed = make_extraction(
+        period_end="2026-01-31", reviewed={"activity_type": "柴油", "unit": "L", "period_end": "2025-12-31"}
+    )
+    body = classification(reviewed).json()
+    assert body["factor_year"] == 2025 and body["current_factor"]["valid_year"] == 2025
 
 
 def test_the_same_kind_of_bill_reuses_the_suggestion(setup):

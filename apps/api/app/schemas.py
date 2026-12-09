@@ -434,7 +434,10 @@ class ClassificationOut(BaseModel):
     rule_status: Literal["matches", "alternative", "differs", "unknown"] = Field(
         description="系統分類與建議的關係：一致、屬於另一種用途、不一致、無法比較"
     )
-    current_factor: ClassificationFactor | None = Field(description="計算時實際使用的係數")
+    factor_year: int | None = Field(description="依單據計費迄日判斷的係數年度；無法判斷時為 null")
+    current_factor: ClassificationFactor | None = Field(
+        description="計算時會使用的係數：活動類型、單位與 factor_year 皆相符；沒有時為 null，計算會列為缺少係數"
+    )
     origin: Literal["model", "reused"]
     knowledge_version: str
     llm: QALlmCall

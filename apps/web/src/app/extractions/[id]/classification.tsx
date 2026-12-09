@@ -103,7 +103,7 @@ export async function ClassificationSuggestion({ extractionId }: { extractionId:
               )}
             </>
           ) : (
-            "尚未設定"
+            <span className="text-warn">{missingFactorReason(suggestion)}</span>
           )}
         </dd>
       </dl>
@@ -113,6 +113,13 @@ export async function ClassificationSuggestion({ extractionId }: { extractionId:
       </p>
     </Frame>
   );
+}
+
+/** Why no factor matches this bill. The calculation matches activity type, unit and year exactly. */
+function missingFactorReason(suggestion: Classification): string {
+  if (!suggestion.unit) return "單據缺少單位，無法對應係數";
+  if (suggestion.factor_year === null) return "單據缺少計費迄日，無法判斷係數年度";
+  return `${suggestion.factor_year} 年尚無「${suggestion.activity_type}」（${suggestion.unit}）的係數，計算時會列為缺少係數`;
 }
 
 function Frame({ children }: { children: React.ReactNode }) {

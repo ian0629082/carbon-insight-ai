@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from sqlalchemy import select
@@ -32,19 +33,31 @@ class Subject:
     activity_type: str
     unit: str | None
     document_type: str | None
+    # The year of the billing period's end: the date a confirmed bill is recorded under,
+    # and so the year the calculation looks up its factor for. None when not readable.
+    year: int | None = None
+
+
+def _year_of(value: object) -> int | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return date.fromisoformat(value.strip()).year
+    except ValueError:
+        return None
 
 
 def subject_of(job: Extraction) -> Subject:
     """What to classify: the reviewed values when confirmed, otherwise the model's."""
     if job.reviewed_values:
-        activity, unit = job.reviewed_values.get("activity_type"), job.reviewed_values.get("unit")
+        values = job.reviewed_values
     else:
         fields = (job.result or {}).get("fields") or {}
-        activity = (fields.get("activity_type") or {}).get("value")
-        unit = (fields.get("unit") or {}).get("value")
+        values = {name: (fields.get(name) or {}).get("value") for name in ("activity_type", "unit", "period_end")}
+    activity = values.get("activity_type")
     if job.status != "succeeded" or not activity:
         raise NothingToClassify("這張單據尚未辨識出活動類型，無法提供分類建議")
-    return Subject(activity, unit, job.document_type)
+    return Subject(activity, values.get("unit"), job.document_type, _year_of(values.get("period_end")))
 
 
 def _passage_ref(p: Passage) -> dict[str, Any]:
@@ -142,9 +155,19 @@ def compare_with_rule(result: dict[str, Any], rule: ActivityRule | None) -> str:
 
 
 def current_rule_and_factor(db: Session, subject: Subject) -> tuple[ActivityRule | None, EmissionFactor | None]:
+    """The rule for the activity type, and the factor the calculation would use for this bill.
+
+    Matched like the calculator does: same activity type, unit and year, with no fallback
+    to another year. A bill without a unit or a readable year gets no factor, as it would
+    in the calculation."""
     rule = db.get(ActivityRule, subject.activity_type)
-    query = select(EmissionFactor).where(EmissionFactor.activity_type == subject.activity_type)
-    if subject.unit:
-        query = query.where(EmissionFactor.unit == subject.unit)
-    factor = db.scalar(query.order_by(EmissionFactor.valid_year.desc()).limit(1))
+    factor = None
+    if subject.unit and subject.year is not None:
+        factor = db.scalar(
+            select(EmissionFactor).where(
+                EmissionFactor.activity_type == subject.activity_type,
+                EmissionFactor.unit == subject.unit,
+                EmissionFactor.valid_year == subject.year,
+            )
+        )
     return rule, factor

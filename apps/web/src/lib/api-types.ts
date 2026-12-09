@@ -294,7 +294,8 @@ export interface paths {
         /**
          * Get Classification
          * @description Suggested emission source category and scope for this bill, with verified citations,
-         *     next to the classification and factor the system will actually use.
+         *     next to the classification and factor the system will actually use. The factor is
+         *     looked up for the year of the billing period's end, as the calculation does.
          *
          *     The suggestion depends only on the activity type, unit and document type, so it is
          *     computed once per combination (and per knowledge-base and prompt version) and then
@@ -519,7 +520,12 @@ export interface components {
              * @enum {string}
              */
             rule_status: "matches" | "alternative" | "differs" | "unknown";
-            /** @description 計算時實際使用的係數 */
+            /**
+             * Factor Year
+             * @description 依單據計費迄日判斷的係數年度；無法判斷時為 null
+             */
+            factor_year: number | null;
+            /** @description 計算時會使用的係數：活動類型、單位與 factor_year 皆相符；沒有時為 null，計算會列為缺少係數 */
             current_factor: components["schemas"]["ClassificationFactor"] | null;
             /**
              * Origin

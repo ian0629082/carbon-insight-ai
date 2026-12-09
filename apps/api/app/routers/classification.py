@@ -36,7 +36,8 @@ EMBEDDER = Annotated[EmbeddingClient | None, Depends(get_embedder)]
 )
 def get_classification(extraction_id: int, db: DB, llm: MODEL, embedder: EMBEDDER) -> ClassificationOut:
     """Suggested emission source category and scope for this bill, with verified citations,
-    next to the classification and factor the system will actually use.
+    next to the classification and factor the system will actually use. The factor is
+    looked up for the year of the billing period's end, as the calculation does.
 
     The suggestion depends only on the activity type, unit and document type, so it is
     computed once per combination (and per knowledge-base and prompt version) and then
@@ -63,6 +64,7 @@ def get_classification(extraction_id: int, db: DB, llm: MODEL, embedder: EMBEDDE
         **result,
         current_rule={"scope": rule.scope, "category": rule.category} if rule else None,
         rule_status=compare_with_rule(result, rule),
+        factor_year=subject.year,
         current_factor=(
             {
                 "factor_code": factor.factor_code,
