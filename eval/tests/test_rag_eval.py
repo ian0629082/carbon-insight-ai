@@ -97,7 +97,9 @@ def test_summary_separates_refusals_and_groups():
         score_question(
             {**answerable, "id": "s2", "question": "q"}, result("not_found", passages=[passage(start=3)]), []
         ),
-        score_question({**unanswerable, "id": "u1", "question": "q"}, result("not_found"), None),
+        score_question(
+            {**unanswerable, "id": "u1", "question": "q", "reviewed_by_human": True}, result("not_found"), None
+        ),
         score_question({**unanswerable, "id": "u2", "question": "q"}, result("answered"), None),
     ]
     summary = summarize(scores, model="gpt-6-luna", embedding_model="text-embedding-3-small")
@@ -109,6 +111,7 @@ def test_summary_separates_refusals_and_groups():
     assert summary["groups"]["seed"]["answerable"] == 2 and summary["groups"]["en"]["unanswerable"] == 2
     report = render_report(summary, scores)
     assert "u2（overanswered）" in report and "s2（false_refusal）" in report
+    assert m["reviewed_by_human"] == 1 and "其中 1／4 題經人工複核" in report
 
 
 def test_question_set_is_well_formed():

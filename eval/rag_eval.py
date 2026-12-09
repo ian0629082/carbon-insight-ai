@@ -114,6 +114,7 @@ class QuestionScore:
     output_tokens: int = 0
     latency_ms: int = 0
     cached: bool = False
+    reviewed_by_human: bool = False
 
 
 def _where(p: Passage) -> str:
@@ -129,6 +130,7 @@ def score_question(item: dict[str, Any], result: QAResult, baseline: Sequence[Pa
         language=item["language"],
         origin=item["origin"],
         answerable=item["answerable"],
+        reviewed_by_human=item.get("reviewed_by_human", False),
         status=result.status,
         outcome=outcome(item["answerable"], result.status),
         dropped_citations=result.verification.dropped_citations,
@@ -168,6 +170,7 @@ def failed_question(item: dict[str, Any], error: str) -> QuestionScore:
         language=item["language"],
         origin=item["origin"],
         answerable=item["answerable"],
+        reviewed_by_human=item.get("reviewed_by_human", False),
         status="error",
         outcome="error",
         error=error,
@@ -193,6 +196,7 @@ def _metrics(scores: Sequence[QuestionScore]) -> dict[str, Any]:
         "errors": len(scores) - len(ok),
         "answerable": len(answerable),
         "unanswerable": len(unanswerable),
+        "reviewed_by_human": sum(s.reviewed_by_human for s in scores),
         "recall": {f"@{k}": _rate(sum(s.recall[f"@{k}"] for s in answerable), len(answerable)) for k in KS},
         "baseline_recall": _rate(sum(bool(s.baseline_recall) for s in with_baseline), len(with_baseline)),
         "citation_precision": _rate(sum(c.on_expected_page for c in citations), len(citations)),
@@ -248,6 +252,7 @@ STATUS_LABEL = {"answered": "有依據", "partial": "部分", "not_found": "查�
 
 def render_report(summary: dict[str, Any], scores: Sequence[QuestionScore]) -> str:
     g, usage, top = summary["groups"], summary["usage"], f"@{summary['top_k']}"
+    reviewed, total = g["all"]["reviewed_by_human"], g["all"]["questions"]
     cost = "未知" if usage["estimated_cost_usd"] is None else f"US${usage['estimated_cost_usd']:.4f}"
     lines = [
         "# 法規問答評估報告",
@@ -256,7 +261,8 @@ def render_report(summary: dict[str, Any], scores: Sequence[QuestionScore]) -> s
         f"- 產生時間：{summary['generated_at']}；每題交給模型 {summary['top_k']} 段",
         f"- 估計費用（完整跑一次，含快取題）：{cost}（{usage['cached_questions']} 題取自快取）",
         "",
-        "標準答案以「文件＋PDF 頁碼」標註，由 Claude 對照原文標記，尚未經人工複核（`reviewed_by_human: false`）。"
+        f"標準答案以「文件＋PDF 頁碼」標註，由 Claude 對照原文標記；其中 {reviewed}／{total} 題經人工複核"
+        "（`reviewed_by_human: true`），其餘尚未複核。"
         "真實問題取自環境部盤查登錄作業問答集；問答集本身不在知識庫中。",
         "",
         "## 指標",

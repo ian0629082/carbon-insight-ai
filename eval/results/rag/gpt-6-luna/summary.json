@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T15:05:27+00:00",
+  "generated_at": "2026-12-09T06:16:49+00:00",
   "model": "gpt-6-luna",
   "embedding_model": "text-embedding-3-small",
   "prompt_version": "qa-rewrite/v2+qa-answer/v1",
@@ -10,15 +10,16 @@
       "errors": 0,
       "answerable": 30,
       "unanswerable": 9,
+      "reviewed_by_human": 10,
       "recall": {
-        "@1": 0.3667,
-        "@3": 0.7,
+        "@1": 0.4,
+        "@3": 0.7333,
         "@6": 0.7667
       },
-      "baseline_recall": 0.7667,
-      "citation_precision": 0.5192,
+      "baseline_recall": 0.8,
+      "citation_precision": 0.5577,
       "citations": 52,
-      "answers_with_expected_citation": 0.6667,
+      "answers_with_expected_citation": 0.7,
       "answered": 0.8,
       "partial": 0.2,
       "false_refusal_rate": 0.0,
@@ -31,15 +32,16 @@
       "errors": 0,
       "answerable": 15,
       "unanswerable": 3,
+      "reviewed_by_human": 5,
       "recall": {
-        "@1": 0.4,
-        "@3": 0.6667,
+        "@1": 0.4667,
+        "@3": 0.7333,
         "@6": 0.8
       },
-      "baseline_recall": 0.7333,
-      "citation_precision": 0.5,
+      "baseline_recall": 0.8,
+      "citation_precision": 0.5455,
       "citations": 22,
-      "answers_with_expected_citation": 0.6,
+      "answers_with_expected_citation": 0.6667,
       "answered": 0.6667,
       "partial": 0.3333,
       "false_refusal_rate": 0.0,
@@ -52,13 +54,14 @@
       "errors": 0,
       "answerable": 15,
       "unanswerable": 6,
+      "reviewed_by_human": 5,
       "recall": {
         "@1": 0.3333,
         "@3": 0.7333,
         "@6": 0.7333
       },
       "baseline_recall": 0.8,
-      "citation_precision": 0.5333,
+      "citation_precision": 0.5667,
       "citations": 30,
       "answers_with_expected_citation": 0.7333,
       "answered": 0.9333,
@@ -73,15 +76,16 @@
       "errors": 0,
       "answerable": 25,
       "unanswerable": 8,
+      "reviewed_by_human": 10,
       "recall": {
-        "@1": 0.36,
-        "@3": 0.72,
+        "@1": 0.4,
+        "@3": 0.76,
         "@6": 0.8
       },
-      "baseline_recall": 0.76,
-      "citation_precision": 0.5122,
+      "baseline_recall": 0.8,
+      "citation_precision": 0.5366,
       "citations": 41,
-      "answers_with_expected_citation": 0.68,
+      "answers_with_expected_citation": 0.72,
       "answered": 0.8,
       "partial": 0.2,
       "false_refusal_rate": 0.0,
@@ -94,13 +98,14 @@
       "errors": 0,
       "answerable": 5,
       "unanswerable": 1,
+      "reviewed_by_human": 0,
       "recall": {
         "@1": 0.4,
         "@3": 0.6,
         "@6": 0.6
       },
       "baseline_recall": 0.8,
-      "citation_precision": 0.5455,
+      "citation_precision": 0.6364,
       "citations": 11,
       "answers_with_expected_citation": 0.6,
       "answered": 0.8,
@@ -114,7 +119,7 @@
   "usage": {
     "input_tokens": 154292,
     "output_tokens": 22263,
-    "cached_questions": 0,
+    "cached_questions": 39,
     "estimated_cost_usd": 0.0266
   }
 }
