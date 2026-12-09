@@ -8,7 +8,7 @@
 決定前後端分離後（ADR-001），要選後端與前端框架。條件：
 
 - v1 的核心邏輯是 Python＋pandas，後續 AI 功能（OpenAI SDK、embedding、評估腳本）也以 Python 生態最完整。
-- 目標職缺多數要求 React／Next.js 與 TypeScript。
+- 想練習業界常用的前端技術：React／Next.js 與 TypeScript。
 - 開發時間有限（每週約 10 小時），框架要能少寫樣板程式碼。
 
 ## 決策
