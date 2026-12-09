@@ -11,7 +11,7 @@ import { TraceTable } from "@/components/trace-table";
 import type { components } from "@/lib/api-types";
 import { formatPercent } from "@/lib/format";
 
-import { importCsv, previewCsv } from "./actions";
+import { importCsv, previewCsv } from "../actions";
 
 type Preview = components["schemas"]["CalculationResponse"];
 type Imported = components["schemas"]["ImportResponse"];

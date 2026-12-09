@@ -36,7 +36,7 @@ export function BillUploader({ disabled = false }: { disabled?: boolean }) {
         <span className="text-sm text-ink-soft">
           {file
             ? `${(file.size / 1024).toFixed(0)} KB，點擊可換一個檔案`
-            : "電費單、天然氣帳單或加油單據；PDF、PNG、JPEG、WebP，5 MB 以內"}
+            : "電費單、瓦斯費帳單、加油發票或月結對帳單；PDF 或照片（PNG、JPEG、WebP），5 MB 以內"}
         </span>
         <input
           id={id}

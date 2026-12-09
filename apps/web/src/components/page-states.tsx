@@ -29,7 +29,7 @@ export function EmptyNote({ children }: { children: React.ReactNode }) {
   return (
     <div className="rounded-md border border-dashed border-rule bg-sheet px-6 py-8">
       {children}
-      <Link href="/" className="mt-3 inline-block font-medium underline underline-offset-4">
+      <Link href="/import" className="mt-3 inline-block font-medium underline underline-offset-4">
         前往匯入資料
       </Link>
     </div>

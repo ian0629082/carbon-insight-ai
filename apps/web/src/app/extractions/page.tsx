@@ -16,9 +16,10 @@ export const metadata: Metadata = { title: "單據抽取" };
 export default function ExtractionsPage() {
   return (
     <div className="space-y-12">
-      <PageTitle lead="上傳電費單、天然氣帳單或加油單據，由 AI 讀出用量、期間與金額。每個欄位都附信心分數；分數偏低或對帳不符的欄位會標出來，由你核對修正後才寫入活動資料。">
+      <PageTitle lead="上傳電費單、瓦斯費帳單或加油發票，由 AI 讀出用量、期間與金額。每個欄位都附信心分數；分數偏低或對帳不符的欄位會標出來，由你核對修正後才寫入活動資料。">
         單據抽取
       </PageTitle>
+      <AcceptedDocuments />
       <section className="space-y-3">
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">試用範例單據</h2>
@@ -46,6 +47,34 @@ export default function ExtractionsPage() {
         </Suspense>
       </section>
     </div>
+  );
+}
+
+const ACCEPTED = [
+  ["電費單", "台電電費通知單或繳費憑證，上面有用電度數"],
+  ["瓦斯費帳單", "天然氣帳單，上面有使用的立方公尺數"],
+  ["加油發票", "加油站開的電子發票證明聯，品名寫著油品與公升數"],
+  ["加油站月結對帳單", "車隊卡或公司帳戶的月結明細，一張有多筆加油"],
+] as const;
+
+function AcceptedDocuments() {
+  return (
+    <section className="max-w-3xl space-y-3 rounded-md border border-rule bg-sheet px-5 py-5">
+      <h2 className="text-lg font-semibold">可以上傳哪些單據</h2>
+      <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+        {ACCEPTED.map(([name, note]) => (
+          <li key={name}>
+            <span className="font-medium">{name}</span>
+            <span className="block text-sm text-ink-soft">{note}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-ink-soft">
+        PDF 或手機照片都可以，拍清楚、不反光即可。單據上要看得到<strong className="font-medium text-ink">用量</strong>
+        （度數、立方公尺或公升數）：只印金額的發票，系統會請你自己補上用量，不會用金額去猜，因為同樣 1,000
+        元，油價不同、加的公升數也不同。餐廳、文具等與用電用油無關的發票，會標示為無法辨識，不會計算。
+      </p>
+    </section>
   );
 }
 

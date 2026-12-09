@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from app import config
 from app.config import DATA_DIR
 from app.main import app
 
@@ -45,6 +46,28 @@ def test_utf8_bom_csv_from_excel_is_accepted():
     utf8_bom = b"\xef\xbb\xbf"
     content = utf8_bom + (DATA_DIR / "sample_valid.csv").read_bytes()
     assert upload(content).json()["issues"] == []
+
+
+def test_the_downloadable_template_passes_the_checks():
+    # The import page offers this file as a starting point; it must work as is.
+    template = config.REPO_ROOT / "apps" / "web" / "public" / "samples" / "activity_template.csv"
+    body = upload(template.read_bytes()).json()
+    assert body["issues"] == [] and body["unmatched"] == []
+    assert {row["activity_type"] for row in body["by_activity"]} == {"外購電力", "汽油", "柴油", "天然氣"}
+
+
+def test_big5_csv_from_excel_is_accepted():
+    # Excel on Traditional Chinese Windows saves plain "CSV" in cp950, not UTF-8.
+    content = (DATA_DIR / "sample_valid.csv").read_text(encoding="utf-8").encode("cp950")
+    body = upload(content).json()
+    assert body["issues"] == []
+    assert round(body["kpis"]["total_tco2e"], 5) == 154.48413
+
+
+def test_an_undecodable_file_says_how_to_save_it():
+    response = upload(b"record_id,date\n" + b"\xff\xfe\x80\x81\n")
+    assert response.status_code == 422
+    assert "CSV UTF-8" in response.json()["detail"]
 
 
 def test_empty_file_returns_422():

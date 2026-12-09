@@ -24,7 +24,8 @@ export function MainNav({ items }: { items: readonly Item[] }) {
 function ActiveItems({ items }: { items: readonly Item[] }) {
   const pathname = usePathname();
   return items.map((item) => {
-    const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+    // Whole path segments only: /import must not light up on /imports.
+    const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
     return <NavItem key={item.href} item={item} active={active} />;
   });
 }
