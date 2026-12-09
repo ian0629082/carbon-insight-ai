@@ -89,11 +89,11 @@ function Footer({ answer }: { answer: QAResponse }) {
   return (
     <footer className="space-y-1 border-t border-rule-soft pt-3 text-xs text-ink-soft">
       {dropped > 0 && !answer.verification.downgraded && (
-        <p>有 {dropped} 個引用無法在原文中核對，已連同對應的說法一併移除。</p>
+        <p>有 {dropped} 個引用無法在原文中核對，已移除這些引用與回答中的對應標記；原本靠它們支持的說法缺少依據，請謹慎參考。</p>
       )}
       <p>
         {ORIGIN_NOTE[answer.origin]}
-        引用的原文都已逐字核對；內容僅供參考，正式盤查請以主管機關公告為準。
+        引用的原文都已逐字核對、確定出自文件，但回答本身沒有逐句驗證，請對照原文判斷；內容僅供參考，正式盤查請以主管機關公告為準。
       </p>
       {answer.queries.length > 0 && (
         <details>

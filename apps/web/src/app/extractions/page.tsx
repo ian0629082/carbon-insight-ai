@@ -37,7 +37,7 @@ export default function ExtractionsPage() {
           <Upload />
         </Suspense>
         <p className="text-sm text-ink-soft">
-          請勿上傳真實企業的帳單：展示站的資料所有訪客共用，原始檔案保存 7 天後刪除。
+          請勿上傳真實企業的帳單：展示站的資料所有訪客共用。原始檔案保存 7 天後刪除，但抽取出的欄位（含名稱、地址等）、模型原始輸出與人工修正會留作稽核紀錄，不會一併刪除。
         </p>
       </section>
       <section className="space-y-3">

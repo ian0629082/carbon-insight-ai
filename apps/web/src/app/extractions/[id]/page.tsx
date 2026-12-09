@@ -101,7 +101,7 @@ function DocumentViewer({ extraction }: { extraction: ExtractionDetail }) {
   if (!extraction.document_available) {
     return (
       <p className="rounded-md border border-dashed border-rule bg-sheet px-5 py-8 text-ink-soft">
-        原始檔案已超過保存期限並刪除，抽取紀錄仍保留。
+        原始檔案已超過保存期限並刪除；抽取出的欄位、模型原始輸出與人工修正仍保留作為稽核紀錄。
       </p>
     );
   }
@@ -120,7 +120,7 @@ function DocumentViewer({ extraction }: { extraction: ExtractionDetail }) {
         <img src={src} alt="原始單據" className="w-full rounded-md border border-rule bg-sheet" />
       )}
       <figcaption className="text-sm text-ink-soft">
-        原始單據，保存到 {formatDateTime(extraction.document_expires_at)}。
+        原始單據，保存到 {formatDateTime(extraction.document_expires_at)}；之後只刪除原始檔案，抽取結果會保留。
         <a href={src} target="_blank" rel="noreferrer" className="ml-1 underline underline-offset-4">
           另開視窗
         </a>

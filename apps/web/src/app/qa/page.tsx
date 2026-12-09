@@ -15,7 +15,7 @@ const getScope = cache(() => api.qaScope());
 export default function QaPage() {
   return (
     <div className="space-y-10">
-      <PageTitle lead="用自然語言詢問溫室氣體盤查的規定。回答只根據下方列出的文件，每個說法都附上出處頁碼與原文，而且原文都經過逐字核對；文件裡找不到的，會直接告訴你查無依據。">
+      <PageTitle lead="用自然語言詢問溫室氣體盤查的規定。回答只根據下方列出的文件，附上出處頁碼與原文；每則引用的原文都經過逐字核對，確定出自文件。回答的文字由 AI 撰寫，沒有逐句驗證，請點開原文對照。文件裡找不到的，會直接告訴你查無依據。">
         法規問答
       </PageTitle>
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
