@@ -9,8 +9,8 @@ const plex = IBM_Plex_Sans({ variable: "--font-plex", subsets: ["latin"], weight
 const notoTc = Noto_Sans_TC({ variable: "--font-noto-tc", weight: ["400", "500", "700"], preload: false });
 
 export const metadata: Metadata = {
-  title: { default: "Carbon Insight", template: "%s｜Carbon Insight" },
-  description: "從活動資料到可追溯的 Scope 1／Scope 2 排放量。",
+  title: { default: "Carbon Insight：AI 碳排盤查系統", template: "%s｜Carbon Insight" },
+  description: "AI 碳排盤查系統：LLM 讀取帳單、RAG 檢索法規，產出有出處、可追溯的 Scope 1／Scope 2 排放量。",
 };
 
 const NAV = [

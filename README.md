@@ -1,6 +1,6 @@
-# Carbon Insight
+# Carbon Insight：AI 碳排盤查系統（單據抽取＋法規 RAG）
 
-把企業的電費單、加油發票與用量表，轉成**每個數字都能追溯來源**的溫室氣體排放量（Scope 1／Scope 2）；AI 負責讀單據、查法規，但數字一律有出處、由人確認。
+把企業的電費單、加油發票與用量表，轉成**每個數字都能追溯來源**的溫室氣體排放量（Scope 1／Scope 2）。LLM 從帳單抽取用量、經人工確認後才寫入；法規問答以 RAG 檢索環境部指引與 GHG Protocol，回答附頁碼與原文，引用逐字核對，文件沒寫的就回答查無依據。
 
 **線上展示**：<https://carbon-insight-phi.vercel.app>　｜　**API 文件**：<https://carbon-insight-api.onrender.com/docs>
 
