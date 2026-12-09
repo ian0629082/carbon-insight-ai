@@ -128,6 +128,37 @@ def test_expired_documents_are_purged_but_the_record_stays(model):
     assert detail["document_available"] is False and detail["fields"]["quantity"]["value"] == 2846
 
 
+def _expire_document(job_id: int) -> int:
+    """Moves the job's file past its retention date without purging it; returns its id."""
+    with SessionLocal() as db:
+        job = db.get(Extraction, job_id)
+        job.document.expires_at = utcnow() - timedelta(minutes=1)
+        db.commit()
+        return job.document_id
+
+
+def test_expired_documents_are_refused_even_before_a_purge(model):
+    job_id = upload(pdf_bytes()).json()["id"]
+    document_id = _expire_document(job_id)
+
+    detail = client.get(f"/api/v1/extractions/{job_id}").json()
+    assert detail["document_available"] is False
+    assert client.get(f"/api/v1/extractions/{job_id}/document").status_code == 410
+    # The refused read also cleared the file.
+    with SessionLocal() as db:
+        document = db.get(SourceDocument, document_id)
+        assert document.content is None and document.purged_at is not None
+
+
+def test_startup_purges_expired_documents(model):
+    job_id = upload(pdf_bytes()).json()["id"]
+    document_id = _expire_document(job_id)
+    with TestClient(app):  # entering the client runs the lifespan startup
+        pass
+    with SessionLocal() as db:
+        assert db.get(SourceDocument, document_id).content is None
+
+
 def test_jobs_cut_off_by_a_restart_are_marked_failed():
     with SessionLocal() as db:
         job = create_extraction(db, "bill.pdf", pdf_bytes())

@@ -102,7 +102,7 @@ def _detail(job: Extraction) -> ExtractionDetail:
         cross_check=result.get("cross_check"),
         llm=llm,
         raw_output=job.raw_output,
-        document_available=job.document.purged_at is None,
+        document_available=job.document.available(),
         document_expires_at=job.document.expires_at,
     )
 
@@ -238,7 +238,11 @@ def get_document(extraction_id: int, db: DB) -> Response:
     document = db.scalar(
         select(SourceDocument).options(undefer(SourceDocument.content)).where(SourceDocument.id == job.document_id)
     )
-    if document is None or document.content is None:
+    if document is None or document.content is None or not document.available():
+        if document is not None and document.purged_at is None:
+            # Expired but not yet purged: clear it now rather than wait for the next purge.
+            document.content, document.purged_at = None, utcnow()
+            db.commit()
         raise HTTPException(status_code=410, detail="原始檔案已超過保存期限並刪除")
     disposition = f"inline; filename*=UTF-8''{quote(document.filename)}"
     return Response(document.content, media_type=document.media_type, headers={"Content-Disposition": disposition})

@@ -158,6 +158,14 @@ class SourceDocument(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    def available(self, now: datetime | None = None) -> bool:
+        """Whether the file may still be served: not purged and not past `expires_at`.
+        Purging runs only at certain moments, so expiry alone must already hide the file."""
+        expires_at = self.expires_at
+        if expires_at.tzinfo is None:  # SQLite (the test database) drops the time zone; values are UTC
+            expires_at = expires_at.replace(tzinfo=UTC)
+        return self.purged_at is None and expires_at > (now or utcnow())
+
 
 class Extraction(Base):
     """One extraction run: background-job state plus everything needed to audit the result."""
